@@ -218,6 +218,21 @@ Applied-Langchain-Handbook/
 
 ---
 
+## 📚 Official & Community Resources
+
+Looking to explore further? Here are recommended official courses, book companions, and community-maintained LangChain resources:
+
+### 1. Official & Book-Complementary Repositories
+- **[microsoft/langchain-for-beginners](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)**: A 10-chapter structured course that transitions you from your first LLM call to building autonomous agents and Agentic RAG systems. It covers Model Context Protocol (MCP) and Azure AI Foundry integrations.
+- **[langchain-ai/learning-langchain](https://github.com/langchain-ai/learning-langchain)**: The official repository containing full Python and JavaScript code examples for each chapter of the O'Reilly book, *"Learning LangChain: Building AI and LLM Applications with LangChain and LangGraph"*.
+- **[langchain-ai/langchain-academy](https://github.com/langchain-ai/langchain-academy)**: The core companion repository for [LangChain Academy](https://academy.langchain.com/), offering hands-on Jupyter notebooks to learn stateful agent orchestration.
+
+### 2. Comprehensive Community Tutorials
+- **[LangChain-OpenTutorial/LangChain-OpenTutorial](https://github.com/LangChain-OpenTutorial/LangChain-OpenTutorial)**: A crowd-sourced guide exploring fundamental blocks like Prompt Templates, Output Parsers, Vector Stores, RAG pipelines, and full LangGraph multi-agent environments.
+- **[gkamradt/langchain-tutorials](https://github.com/gkamradt/langchain-tutorials)**: A popular repository pairing notebooks with step-by-step guides covering core concepts and production use cases like document question-answering and autonomous bots.
+
+---
+
 ## 📜 License & Acknowledgments
 
 - **License**: Released under the [MIT License](./LICENSE). Feel free to learn, remix, and build upon this code.
