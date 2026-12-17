@@ -10,32 +10,44 @@
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Core Architecture & Fundamentals](#10-️-core-architecture--fundamentals)
-  - [1.1 Why RAG: Parametric vs. Non-Parametric Memory](#11-why-rag-parametric-vs-non-parametric-memory)
-  - [1.2 The Two-Phase RAG Architecture: Ingestion & Retrieval](#12-the-two-phase-rag-architecture-ingestion--retrieval)
-  - [1.3 Core Primitives & Terminology](#13-core-primitives--terminology)
-- [2.0 📥 Document Ingestion & Loaders](#20--document-ingestion--loaders)
-  - [2.1 Structured and Unstructured File Ingestion](#21-structured-and-unstructured-file-ingestion)
-  - [2.2 Metadata Preservation & Extraction](#22-metadata-preservation--extraction)
-  - [2.3 Loader Implementations (TextLoader, CSVLoader, PyPDFLoader)](#23-loader-implementations-textloader-csvloader-pypdfloader)
-- [3.0 ✂️ Semantic Text Chunking Strategies](#30-️-semantic-text-chunking-strategies)
-  - [3.1 The Granularity Dilemma: Small vs. Large Chunks](#31-the-granularity-dilemma-small-vs-large-chunks)
-  - [3.2 The `RecursiveCharacterTextSplitter` Algorithm](#32-the-recursivecharactertextsplitter-algorithm)
-  - [3.3 Chunk Overlap Dynamics & Boundary Context Preservation](#33-chunk-overlap-dynamics--boundary-context-preservation)
-- [4.0 🔢 Vector Embeddings & Vector Stores](#40--vector-embeddings--vector-stores)
-  - [4.1 Embedding Space Topology & Dense Semantic Representation](#41-embedding-space-topology--dense-semantic-representation)
-  - [4.2 Vector Database Implementations (FAISS vs. Chroma vs. Qdrant)](#42-vector-database-implementations-faiss-vs-chroma-vs-qdrant)
-  - [4.3 Approximate Nearest Neighbor (ANN) Retrieval](#43-approximate-nearest-neighbor-ann-retrieval)
-- [5.0 🔗 Building the Grounded LCEL RAG Pipeline](#50--building-the-grounded-lcel-rag-pipeline)
-  - [5.1 Retriever Conversion & Configuration](#51-retriever-conversion--configuration)
-  - [5.2 Prompt Grounding & Anti-Hallucination Guardrails](#52-prompt-grounding--anti-hallucination-guardrails)
-  - [5.3 End-to-End Declarative Composition](#53-end-to-end-declarative-composition)
-- [6.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#60-️-advantages-limitations--architecture-trade-offs)
-- [7.0 🏢 Real-World Production Patterns](#70--real-world-production-patterns)
-- [8.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#80-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
-- [9.0 💼 Technical Interview Preparation: Questions & Scenarios](#90--technical-interview-preparation-questions--scenarios)
-- [10.0 🛠️ Practical Hands-On Implementation Guide](#100-️-practical-hands-on-implementation-guide)
-- [11.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#110--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [📚 Module 05: RAG Fundamentals in LangChain](#-module-05-rag-fundamentals-in-langchain)
+  - [📑 Table of Contents](#-table-of-contents)
+  - [1.0 🏗️ Core Architecture \& Fundamentals](#10-️-core-architecture--fundamentals)
+    - [1.1 Why RAG: Parametric vs. Non-Parametric Memory](#11-why-rag-parametric-vs-non-parametric-memory)
+    - [1.2 The Two-Phase RAG Architecture: Ingestion \& Retrieval](#12-the-two-phase-rag-architecture-ingestion--retrieval)
+    - [1.3 Core Primitives \& Terminology](#13-core-primitives--terminology)
+  - [2.0 📥 Document Ingestion \& Loaders](#20--document-ingestion--loaders)
+    - [2.1 Structured and Unstructured File Ingestion](#21-structured-and-unstructured-file-ingestion)
+    - [2.2 Metadata Preservation \& Extraction](#22-metadata-preservation--extraction)
+  - [3.0 ✂️ Semantic Text Chunking Strategies](#30-️-semantic-text-chunking-strategies)
+    - [3.1 The Granularity Dilemma: Small vs. Large Chunks](#31-the-granularity-dilemma-small-vs-large-chunks)
+    - [3.2 The `RecursiveCharacterTextSplitter` Algorithm](#32-the-recursivecharactertextsplitter-algorithm)
+    - [3.3 Chunk Overlap Dynamics \& Boundary Context Preservation](#33-chunk-overlap-dynamics--boundary-context-preservation)
+  - [4.0 🔢 Vector Embeddings \& Vector Stores](#40--vector-embeddings--vector-stores)
+    - [4.1 Embedding Space Topology \& Dense Semantic Representation](#41-embedding-space-topology--dense-semantic-representation)
+    - [4.2 Vector Database Implementations (FAISS vs. Chroma vs. Qdrant)](#42-vector-database-implementations-faiss-vs-chroma-vs-qdrant)
+  - [5.0 🔗 Building the Grounded LCEL RAG Pipeline](#50--building-the-grounded-lcel-rag-pipeline)
+    - [5.1 Retriever Conversion \& Configuration](#51-retriever-conversion--configuration)
+    - [5.2 Prompt Grounding \& Anti-Hallucination Guardrails](#52-prompt-grounding--anti-hallucination-guardrails)
+    - [5.3 End-to-End Declarative Composition](#53-end-to-end-declarative-composition)
+  - [6.0 ⚖️ Advantages, Limitations \& Architecture Trade-offs](#60-️-advantages-limitations--architecture-trade-offs)
+  - [7.0 🏢 Real-World Production Patterns](#70--real-world-production-patterns)
+    - [Pattern: Enterprise Policy Compliance Portal](#pattern-enterprise-policy-compliance-portal)
+  - [8.0 ⚠️ Common Pitfalls \& Anti-Patterns (And How to Fix Them)](#80-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
+    - [Anti-Pattern 1: Setting Temperature \> 0 for Grounded Q\&A](#anti-pattern-1-setting-temperature--0-for-grounded-qa)
+    - [Anti-Pattern 2: Discarding Document Metadata During Loading](#anti-pattern-2-discarding-document-metadata-during-loading)
+  - [9.0 💼 Technical Interview Preparation: Questions \& Scenarios](#90--technical-interview-preparation-questions--scenarios)
+    - [Q1: What is the difference between Cosine Distance, L2 Euclidean Distance, and Inner Product in vector search?](#q1-what-is-the-difference-between-cosine-distance-l2-euclidean-distance-and-inner-product-in-vector-search)
+    - [Q2: Why is `RecursiveCharacterTextSplitter` preferred over standard character splitters?](#q2-why-is-recursivecharactertextsplitter-preferred-over-standard-character-splitters)
+  - [10.0 🛠️ Practical Hands-On Implementation Guide](#100-️-practical-hands-on-implementation-guide)
+  - [11.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands \& Roadmap](#110--quick-revision-mathematical-formulations-cli-commands--roadmap)
+    - [11.1 Key Formulations in RAG \& Vector Retrieval](#111-key-formulations-in-rag--vector-retrieval)
+- [Vector Space Cosine Similarity Formulation](#vector-space-cosine-similarity-formulation)
+- [Grounded Answer Faithfulness Metric](#grounded-answer-faithfulness-metric)
+    - [11.2 Core Method \& Import Reference](#112-core-method--import-reference)
+    - [11.3 Essential CLI Setup Commands](#113-essential-cli-setup-commands)
+    - [11.4 RAG Fundamentals Learning Roadmap](#114-rag-fundamentals-learning-roadmap)
+  - [12. 🔗 Detailed RAG Reference \& Repository](#12--detailed-rag-reference--repository)
 
 ---
 
@@ -423,3 +435,16 @@ flowchart LR
     D --> E["5. Grounded LCEL RAG Chains"]
     E --> F["Next: Module 06 Advanced RAG"]
 ```
+## 12. 🔗 Detailed RAG Reference & Repository
+
+To explore how **Document Loaders** integrate into complete, end-to-end **Retrieval-Augmented Generation (RAG)** architectures—including chunking strategies, embeddings, vector databases, hybrid retrieval, reranking, and evaluation—refer to my dedicated RAG repository:
+
+- **Repository:** [swapnil3104/RAG-Engineering](https://github.com/swapnil3104/RAG-Engineering.git)
+- **Clone Command:**
+  ```bash
+  git clone https://github.com/swapnil3104/RAG-Engineering.git
+  ```
+- **What You Will Find Inside:**
+  - Modular RAG pipeline implementations (from Naive RAG to Advanced/Production RAG).
+  - Practical ingestion workflows using Document Loaders and Text Splitters.
+  - Indexing, retrieval optimization, and end-to-end engineering patterns.
