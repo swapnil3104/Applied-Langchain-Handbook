@@ -1,0 +1,5 @@
+[33m45794cf[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m Add Tool Calling in LangChain (removed API key)
+[33m4ecbbcb[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m  05-rag-fundamentals/Document Loaders in LangChain/README.md         05-rag-fundamentals/Retrievers in LangChain/         05-rag-fundamentals/Text Splitters in LangChain/README.md         05-rag-fundamentals/Vector Stores in LangChain/
+[33m1cfd13d[m add  05-rag-fundamentals/Text Splitters in LangChain/
+[33m176bfbc[m Add  05-rag-fundamentals/Document Loaders in LangChain/
+[33m7bd22dd[m ADD 03-lcel-and-runnables/langchain-runnables/
