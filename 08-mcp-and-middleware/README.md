@@ -297,5 +297,9 @@ flowchart LR
     B --> C["3. Implement PII Redaction Middleware"]
     C --> D["4. Input Prompt Injection Guardrails"]
     D --> E["5. Output Secret & Schema Validation"]
-    E --> F["Next: Module 10 Observability & Evals"]
+    E --> F["Next: Module 10 Observability & Evals
+  
 ```
+### 10.5 Additional Resources
+
+- **MCP Deep-Dive Repository:** [swapnil3104/Model-Context-Protocol-Learning-Path](https://github.com/swapnil3104/Model-Context-Protocol-Learning-Path) — Complete learning path for mastering MCP servers, clients, transports, and production patterns.
