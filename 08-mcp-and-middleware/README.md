@@ -2,32 +2,46 @@
 
 > A comprehensive, production-grade guide to enterprise AI system integration: Model Context Protocol (MCP) tool adapters, security middleware for PII redaction, input sanitization, and pre/post-execution LLM guardrails.
 
+> [!NOTE]
+> **Overview** — Learn how to decouple external tools behind standard **MCP servers** and wrap LLM pipelines in composable **security middleware** (PII redaction, prompt injection checks, secret scanning, and circuit breakers).
+>
+> **Learning Objectives**
+> - Understand MCP's client-server architecture and JSON-RPC 2.0 transports (`stdio` and Streamable HTTP / SSE).
+> - Adapt remote MCP tool definitions into LangChain `StructuredTool` objects (and know about the official `langchain-mcp-adapters` package).
+> - Implement PII redaction middleware for emails, SSNs, phone numbers, credit cards, and API keys.
+> - Build pre-execution and post-execution guardrails around chains and agents.
+>
+> **Prerequisites**
+> - Completed [Module 03 — LCEL & Runnables](../03-lcel-and-runnables/README.md) and [Module 07 — Tools & Agents](../07-tools-and-agents/README.md).
+> - Familiarity with regular expressions and basic API security concepts.
+
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Core Architecture & The MCP Protocol](#10-️-core-architecture--the-mcp-protocol)
+- [1.0 Core Architecture & The MCP Protocol](#10--core-architecture--the-mcp-protocol)
   - [1.1 Why Standardize Tooling with Model Context Protocol](#11-why-standardize-tooling-with-model-context-protocol)
   - [1.2 Client-Server Topology & Transports (stdio / HTTP-SSE)](#12-client-server-topology--transports-stdio--http-sse)
   - [1.3 Core Primitives & Terminology](#13-core-primitives--terminology)
-- [2.0 🔌 MCP Adapters in LangChain](#20--mcp-adapters-in-langchain)
+- [2.0 MCP Adapters in LangChain](#20--mcp-adapters-in-langchain)
   - [2.1 Consuming Remote MCP Tools](#21-consuming-remote-mcp-tools)
   - [2.2 Tool Schema Discovery & Binding](#22-tool-schema-discovery--binding)
   - [2.3 Error Handling & Network Resiliency Across MCP Servers](#23-error-handling--network-resiliency-across-mcp-servers)
-- [3.0 🛡️ Security Middleware & PII Redaction](#30-️-security-middleware--pii-redaction)
+- [3.0 Security Middleware & PII Redaction](#30-security-middleware--pii-redaction)
   - [3.1 Data Privacy Compliance (GDPR, HIPAA, SOC 2)](#31-data-privacy-compliance-gdpr-hipaa-soc-2)
   - [3.2 Regex & Named-Entity Recognition (NER) Sanitization](#32-regex--named-entity-recognition-ner-sanitization)
   - [3.3 Masking Sensitive Payloads Before Model Egress](#33-masking-sensitive-payloads-before-model-egress)
-- [4.0 🚧 Pre-Execution & Post-Execution Guardrails](#40--pre-execution--post-execution-guardrails)
+- [4.0 Pre-Execution & Post-Execution Guardrails](#40-pre-execution--post-execution-guardrails)
   - [4.1 Input Guardrails: Prompt Injection & Jailbreak Detection](#41-input-guardrails-prompt-injection--jailbreak-detection)
   - [4.2 Output Guardrails: Schema Enforcement & Secret Leakage Prevention](#42-output-guardrails-schema-enforcement--secret-leakage-prevention)
   - [4.3 Circuit Breakers & Budget Caps](#43-circuit-breakers--budget-caps)
-- [5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#50-️-advantages-limitations--architecture-trade-offs)
-- [6.0 🏢 Real-World Production Patterns](#60--real-world-production-patterns)
-- [7.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
-- [8.0 💼 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
-- [9.0 🛠️ Practical Hands-On Implementation Guide](#90-️-practical-hands-on-implementation-guide)
-- [10.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [5.0 Advantages, Limitations & Architecture Trade-offs](#50-advantages-limitations--architecture-trade-offs)
+- [6.0 Real-World Production Patterns](#60--real-world-production-patterns)
+- [7.0 Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70--common-pitfalls--anti-patterns-and-how-to-fix-them)
+- [8.0 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
+- [9.0 Practical Hands-On Implementation Guide](#90--practical-hands-on-implementation-guide)
+- [10.0 Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [11.0 Companion Files, Related Topics & Further Reading](#110-companion-files-related-topics--further-reading)
 
 ---
 
@@ -107,9 +121,19 @@ def adapt_mcp_tool(mcp_tool_definition) -> StructuredTool:
 
 When an MCP client connects to an MCP server, it executes a `tools/list` handshake. The server responds with the JSON Schemas of all available tools, which LangChain passes to the foundation model during initialization.
 
+### 2.3 Error Handling & Network Resiliency Across MCP Servers
+
+Production MCP clients should always wrap remote calls with explicit timeouts, bounded retries, and graceful fallback messages so a slow server never stalls the entire agent loop. For live MCP servers in Python, install the official adapter package:
+
+```bash
+pip install langchain-mcp-adapters
+```
+
+It provides `MultiServerMCPClient` to discover and convert tools from multiple `stdio` or HTTP MCP servers into standard LangChain tools.
+
 ---
 
-## 3.0 🛡️ Security Middleware & PII Redaction
+## 3.0 Security Middleware & PII Redaction
 
 ### 3.1 Data Privacy Compliance (GDPR, HIPAA, SOC 2)
 
@@ -144,9 +168,13 @@ class PIIRedactionMiddleware:
         return messages
 ```
 
+### 3.3 Masking Sensitive Payloads Before Model Egress
+
+In LangChain v1.0+, middleware can intercept messages both before the agent runs (`@before_agent`) and after model generation (`@after_model`). Always return **new** message instances (avoid mutating shared message objects in place) so traces and replay logs stay clean.
+
 ---
 
-## 4.0 🚧 Pre-Execution & Post-Execution Guardrails
+## 4.0 Pre-Execution & Post-Execution Guardrails
 
 ### 4.1 Input Guardrails: Prompt Injection & Jailbreak Detection
 
@@ -171,9 +199,16 @@ Output guardrails check generated text before it reaches end users:
 - **Secret Scanning**: Verifies the response does not contain database connection strings, passwords, or internal API keys.
 - **Toxicity and Hallucination Filtering**: Ensures the response adheres to corporate compliance standards.
 
+### 4.3 Circuit Breakers & Budget Caps
+
+In addition to content safety checks, guardrails should enforce operational limits:
+- **Iteration cap:** Abort agent loops exceeding `max_steps` (e.g., 8 tool calls per request).
+- **Token/cost budget:** Track `usage_metadata` per session and block requests once a tenant's budget is reached.
+- **Rate limiting:** Throttle bursts before they trigger upstream HTTP 429 errors.
+
 ---
 
-## 5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs
+## 5.0 Advantages, Limitations & Architecture Trade-offs
 
 | Dimension | Advantages & Strengths | Limitations & Bottlenecks | Recommended Engineering Mitigation |
 | :--- | :--- | :--- | :--- |
@@ -297,9 +332,37 @@ flowchart LR
     B --> C["3. Implement PII Redaction Middleware"]
     C --> D["4. Input Prompt Injection Guardrails"]
     D --> E["5. Output Secret & Schema Validation"]
-    E --> F["Next: Module 10 Observability & Evals
-  
+    E --> F["Next: Module 09 Observability & Evals"]
 ```
-### 10.5 Additional Resources
 
+---
+
+## 11.0 Companion Files, Related Topics & Further Reading
+
+### Module 08 Runnable Scripts
+
+*(Note: Docstring headers inside these three scripts still say "Module 09" from an earlier numbering before LangGraph was split into `_langgraph_for_separate_repo/`.)*
+
+| File | Description |
+| :--- | :--- |
+| [`01_mcp_server_tools.py`](./01_mcp_server_tools.py) | Simulates adapting external MCP server tools into LangChain `StructuredTool` objects |
+| [`02_pii_redaction.py`](./02_pii_redaction.py) | Intercepting inputs/outputs with regex PII redaction middleware |
+| [`03_custom_middleware.py`](./03_custom_middleware.py) | Custom `@before_agent` and `@after_model` guardrail patterns |
+
+**Expected Output (`01_mcp_server_tools.py`):**
+```text
+=== Consuming External MCP Server Tools via LangChain Adapters ===
+Adapted MCP Tool: 'mcp_fs_read_file' | Args: ['filepath']
+Adapted MCP Tool: 'mcp_fs_list_directory' | Args: ['directory']
+```
+
+### Related Topics
+- Previous: [Module 07 — Tools & Agents](../07-tools-and-agents/README.md)
+- Next: [Module 09 — Observability & Evals](../09-observability-and-evals/README.md)
+- Capstone: [Capstone 03 — MCP Research Agent](../10-capstone-projects/03-mcp-research-agent/README.md)
+- Full Handbook Index: [Root README](../README.md)
+
+### Further Reading
 - **MCP Deep-Dive Repository:** [swapnil3104/Model-Context-Protocol-Learning-Path](https://github.com/swapnil3104/Model-Context-Protocol-Learning-Path) — Complete learning path for mastering MCP servers, clients, transports, and production patterns.
+- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
+- [LangChain MCP & Middleware Docs](https://docs.langchain.com/)

@@ -2,11 +2,18 @@
 
 > A production-grade architectural guide and comprehensive learning resource covering modern LLM application development—from foundational ChatModel abstractions and LCEL to advanced RAG, conversational memory, output parsers, and autonomous agents with LangChain.
 
+> [!NOTE]
+> **Consolidated Reference Note:** This single-file handbook consolidates all major concepts from Modules `01`–`09` plus the [LangGraph Companion Guide](./_langgraph_for_separate_repo/README.md). *(Note: `HANDBOOK.md` and `MASTER_HANDBOOK.md` are currently identical copies preserved for link compatibility; see the [Root README](./README.md) for the complete module-by-module index.)*
+>
+> **LangChain v1.0+ & LangSmith Env Note:**
+> - Legacy helpers (`LLMChain`, classic `langchain.retrievers`, `AgentExecutor`) moved to **`langchain-classic`** in LangChain v1.0+.
+> - Current LangSmith tracing variables are **`LANGSMITH_TRACING=true`** and **`LANGSMITH_API_KEY`** (replacing legacy `LANGCHAIN_TRACING_V2` / `LANGCHAIN_API_KEY`).
+
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Architecture & Core Foundations](#10-️-architecture--core-foundations)
+- [1.0 🏗️ Architecture & Core Foundations](#10--architecture--core-foundations)
   - [1.1 The Paradigm Shift: LangChain Legacy vs. LangChain v1.0 & LangGraph](#11-the-paradigm-shift-langchain-legacy-vs-langchain-v10--langgraph)
   - [1.2 The Modern Architectural Stack](#12-the-modern-architectural-stack)
   - [1.3 Core Terminology & Fundamental Primitives](#13-core-terminology--fundamental-primitives)
@@ -36,16 +43,16 @@
   - [7.1 Hybrid Retrieval: Dense Vectors + Sparse BM25 Keyword Search](#71-hybrid-retrieval-dense-vectors--sparse-bm25-keyword-search)
   - [7.2 Query Transformation: Sub-Queries, Step-Back & HyDE](#72-query-transformation-sub-queries-step-back--hyde)
   - [7.3 Two-Stage Retrieval with Cross-Encoder Rerankers](#73-two-stage-retrieval-with-cross-encoder-rerankers)
-- [8.0 🛠️ Tools, Tool Calling Loops & Autonomous ReAct Agents](#80-️-tools-tool-calling-loops--autonomous-react-agents)
+- [8.0 🛠️ Tools, Tool Calling Loops & Autonomous ReAct Agents](#80--tools-tool-calling-loops--autonomous-react-agents)
   - [8.1 Typed Tool Creation with the `@tool` Decorator](#81-typed-tool-creation-with-the-tool-decorator)
   - [8.2 Tool Execution Protocol & ToolMessage Handshakes](#82-tool-execution-protocol--toolmessage-handshakes)
   - [8.3 The ReAct Reasoning Cycle](#83-the-react-reasoning-cycle)
-- [9.0 🕸️ LangGraph: Cyclic Graphs, State Machines & Cognitive Workflows](#90-️-langgraph-cyclic-graphs-state-machines--cognitive-workflows)
+- [9.0 🕸️ LangGraph: Cyclic Graphs, State Machines & Cognitive Workflows](#90--langgraph-cyclic-graphs-state-machines--cognitive-workflows)
   - [9.1 Core Components: State, Nodes, Edges & Reducers](#91-core-components-state-nodes-edges--reducers)
   - [9.2 Conditional Edges & Dynamic Cyclic Routing](#92-conditional-edges--dynamic-cyclic-routing)
   - [9.3 Human-in-the-Loop (HITL) Checkpoints & State Interruption](#93-human-in-the-loop-hitl-checkpoints--state-interruption)
   - [9.4 Multi-Agent Architectures: Supervisor & Swarm Topologies](#94-multi-agent-architectures-supervisor--swarm-topologies)
-- [10.0 🛡️ Model Context Protocol (MCP) & Production Middleware](#100-️-model-context-protocol-mcp--production-middleware)
+- [10.0 🛡️ Model Context Protocol (MCP) & Production Middleware](#100--model-context-protocol-mcp--production-middleware)
   - [10.1 Decoupled Tool Ecosystems with MCP](#101-decoupled-tool-ecosystems-with-mcp)
   - [10.2 Security Middleware: Dynamic PII Redaction & Sanitization](#102-security-middleware-dynamic-pii-redaction--sanitization)
   - [10.3 Pre-Execution and Post-Execution Guardrails](#103-pre-execution-and-post-execution-guardrails)
@@ -53,9 +60,9 @@
   - [11.1 Full-Stack Tracing with LangSmith](#111-full-stack-tracing-with-langsmith)
   - [11.2 Deterministic Unit Testing with `GenericFakeChatModel`](#112-deterministic-unit-testing-with-genericfakechatmodel)
   - [11.3 Agent Trajectory & LLM-as-a-Judge Evaluation](#113-agent-trajectory--llm-as-a-judge-evaluation)
-- [12.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#120-️-advantages-limitations--architecture-trade-offs)
+- [12.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#120--advantages-limitations--architecture-trade-offs)
 - [13.0 🏢 Real-World Production Patterns & Use Cases](#130--real-world-production-patterns--use-cases)
-- [14.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#140-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
+- [14.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#140--common-pitfalls--anti-patterns-and-how-to-fix-them)
 - [15.0 💼 Technical Interview Preparation: Questions & Architectural Scenarios](#150--technical-interview-preparation-questions--architectural-scenarios)
 - [16.0 🚀 End-to-End Capstone: Enterprise Financial Research & Compliance Agent](#160--end-to-end-capstone-enterprise-financial-research--compliance-agent)
 - [17.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#170--quick-revision-mathematical-formulations-cli-commands--roadmap)
@@ -1012,9 +1019,10 @@ class PIIRedactionMiddleware:
 Debugging non-deterministic agent workflows requires full tracing visibility. Configuring three environment variables enables automated, zero-overhead tracing in **LangSmith**:
 
 ```bash
-export LANGCHAIN_TRACING_V2="true"
-export LANGCHAIN_API_KEY="lsv2_pt_..."
-export LANGCHAIN_PROJECT="enterprise-customer-agent"
+export LANGSMITH_TRACING="true"
+export LANGSMITH_ENDPOINT="https://api.smith.langchain.com"
+export LANGSMITH_API_KEY="lsv2_pt_..."
+export LANGSMITH_PROJECT="enterprise-customer-agent"
 ```
 
 LangSmith traces capture:
@@ -1297,7 +1305,7 @@ $$\text{Faithfulness} = \frac{|\text{Grounded Claims Identified in Answer Suppor
 | **Reducers** | `from langgraph.graph.message import add_messages` | `messages: Annotated[list[BaseMessage], add_messages]` |
 | **Checkpointers** | `from langgraph.checkpoint.memory import MemorySaver` | `app = builder.compile(checkpointer=MemorySaver())` |
 | **Recursive Splitter** | `from langchain_text_splitters import RecursiveCharacterTextSplitter` | `splitter.split_documents(docs)` |
-| **Hybrid Search** | `from langchain.retrievers import EnsembleRetriever` | `EnsembleRetriever(retrievers=[bm25, dense], weights=[0.5, 0.5])` |
+| **Hybrid Search** | `from langchain_classic.retrievers import EnsembleRetriever` *(v0.3: `langchain.retrievers`)* | `EnsembleRetriever(retrievers=[bm25, dense], weights=[0.5, 0.5])` |
 
 ---
 
@@ -1310,13 +1318,14 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 pip install --upgrade langchain langchain-core langgraph langchain-openai langchain-community chromadb faiss-cpu
 ```
 
-# Configure Observability Tracing & Keys
+# Configure Observability Tracing & Keys (modern standard)
 ```bash
 export OPENAI_API_KEY="sk-..."
 export ANTHROPIC_API_KEY="sk-ant-..."
-export LANGCHAIN_TRACING_V2="true"
-export LANGCHAIN_API_KEY="lsv2_pt_..."
-export LANGCHAIN_PROJECT="applied-langchain-handbook"
+export LANGSMITH_TRACING="true"
+export LANGSMITH_ENDPOINT="https://api.smith.langchain.com"
+export LANGSMITH_API_KEY="lsv2_pt_..."
+export LANGSMITH_PROJECT="applied-langchain-handbook"
 ```
 
 ---
@@ -1335,3 +1344,9 @@ flowchart TD
     Step8 --> Step9["9. Multi-Agent Systems: Supervisors & Swarm Architectures"]
     Step9 --> Step10["10. Enterprise Readiness: MCP Tools, PII Middleware & Evals"]
 ```
+
+---
+
+## Back to Navigation
+- [Root README & Complete Documentation Index](./README.md)
+- [Official LangChain Documentation](https://docs.langchain.com/)

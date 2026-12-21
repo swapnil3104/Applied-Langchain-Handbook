@@ -2,36 +2,51 @@
 
 > A comprehensive, production-grade guide to advanced retrieval-augmented generation architectures: Hybrid Search (BM25 + Dense Vectors), Reciprocal Rank Fusion (RRF), Query Transformation (Sub-Queries, Step-Back, HyDE), and Two-Stage Cross-Encoder Reranking.
 
-> 💡 **Dedicated Deep-Dive RAG Engineering Reference**:  
-> For more advanced RAG architectures, multi-vector indexing, re-ranking benchmarks, and specialized retrieval pipelines, refer to our dedicated companion repository:  
+> [!NOTE]
+> **Overview** — Move beyond naive vector search to production-grade two-stage retrieval that combines sparse keyword precision (BM25) with dense semantic recall, query rewriting, and Cross-Encoder reranking.
+>
+> **Learning Objectives**
+> - Diagnose naive RAG failure modes (vocabulary mismatch, ambiguous queries, "Lost in the Middle").
+> - Fuse sparse BM25 and dense vector retrievers using Reciprocal Rank Fusion (RRF).
+> - Apply query transformations (Multi-Query, Step-Back, HyDE) to improve recall.
+> - Implement two-stage retrieval with Cross-Encoder reranking.
+>
+> **Prerequisites**
+> - Completed [Module 05 — RAG Fundamentals](../05-rag-fundamentals/README.md) (and optionally the nested [Retrievers guide](../05-rag-fundamentals/Retrievers%20in%20LangChain/README.md)).
+>
+> **LangChain v1.0+ Package Note:** `EnsembleRetriever` lives in `langchain.retrievers` on LangChain v0.3.x and moved to **`langchain_classic.retrievers`** on LangChain v1.0+ (`pip install langchain-classic`).
+
+> 💡 **Dedicated Deep-Dive RAG Engineering Reference**:
+> For more advanced RAG architectures, multi-vector indexing, re-ranking benchmarks, and specialized retrieval pipelines, refer to our dedicated companion repository:
 > 🔗 [**swapnil3104 / RAG-Engineering**](https://github.com/swapnil3104/RAG-Engineering)
 
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Core Architecture & The Advanced Retrieval Pipeline](#10-️-core-architecture--the-advanced-retrieval-pipeline)
+- [1.0 Core Architecture & The Advanced Retrieval Pipeline](#10--core-architecture--the-advanced-retrieval-pipeline)
   - [1.1 Limitations of Naive Vector RAG](#11-limitations-of-naive-vector-rag)
   - [1.2 The Two-Stage Retrieval Paradigm](#12-the-two-stage-retrieval-paradigm)
   - [1.3 Core Primitives & Terminology](#13-core-primitives--terminology)
-- [2.0 🔀 Hybrid Search & Reciprocal Rank Fusion (RRF)](#20--hybrid-search--reciprocal-rank-fusion-rrf)
+- [2.0 Hybrid Search & Reciprocal Rank Fusion (RRF)](#20--hybrid-search--reciprocal-rank-fusion-rrf)
   - [2.1 Dense Semantic Vectors vs. Sparse BM25 Keyword Search](#21-dense-semantic-vectors-vs-sparse-bm25-keyword-search)
   - [2.2 The Reciprocal Rank Fusion Algorithm](#22-the-reciprocal-rank-fusion-algorithm)
   - [2.3 Implementing `EnsembleRetriever` with Weighted Merging](#23-implementing-ensembleretriever-with-weighted-merging)
-- [3.0 🔄 Query Transformation Strategies](#30--query-transformation-strategies)
+- [3.0 Query Transformation Strategies](#30--query-transformation-strategies)
   - [3.1 Multi-Query Expansion & Sub-Query Decomposition](#31-multi-query-expansion--sub-query-decomposition)
   - [3.2 Step-Back Prompting for High-Level Context](#32-step-back-prompting-for-high-level-context)
   - [3.3 Hypothetical Document Embeddings (HyDE)](#33-hypothetical-document-embeddings-hyde)
-- [4.0 🎯 Two-Stage Retrieval & Cross-Encoder Reranking](#40--two-stage-retrieval--cross-encoder-reranking)
+- [4.0 Two-Stage Retrieval & Cross-Encoder Reranking](#40--two-stage-retrieval--cross-encoder-reranking)
   - [4.1 Bi-Encoder vs. Cross-Encoder Architecture](#41-bi-encoder-vs-cross-encoder-architecture)
   - [4.2 Solving the "Lost in the Middle" Dilemma](#42-solving-the-lost-in-the-middle-dilemma)
   - [4.3 Integrating Cross-Encoder Rerankers in LangChain](#43-integrating-cross-encoder-rerankers-in-langchain)
-- [5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#50-️-advantages-limitations--architecture-trade-offs)
-- [6.0 🏢 Real-World Production Patterns](#60--real-world-production-patterns)
-- [7.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
-- [8.0 💼 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
-- [9.0 🛠️ Practical Hands-On Implementation Guide](#90-️-practical-hands-on-implementation-guide)
-- [10.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [5.0 Advantages, Limitations & Architecture Trade-offs](#50--advantages-limitations--architecture-trade-offs)
+- [6.0 Real-World Production Patterns](#60--real-world-production-patterns)
+- [7.0 Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70--common-pitfalls--anti-patterns-and-how-to-fix-them)
+- [8.0 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
+- [9.0 Practical Hands-On Implementation Guide](#90--practical-hands-on-implementation-guide)
+- [10.0 Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [11.0 Companion Files, Related Topics & Further Reading](#110-companion-files-related-topics--further-reading)
 
 ---
 
@@ -345,3 +360,34 @@ flowchart LR
     D --> E["5. Cross-Encoder Two-Stage Reranking"]
     E --> F["Next: Module 07 Tools & Autonomous Agents"]
 ```
+
+---
+
+## 11.0 Companion Files, Related Topics & Further Reading
+
+### Module 06 Runnable Scripts
+
+| File | Description |
+| :--- | :--- |
+| [`01_hybrid_search.py`](./01_hybrid_search.py) | Sparse BM25 + dense FAISS fusion via `EnsembleRetriever` (RRF) |
+| [`02_query_transformation.py`](./02_query_transformation.py) | Multi-query generation and HyDE (Hypothetical Document Embeddings) |
+| [`03_reranking_pipeline.py`](./03_reranking_pipeline.py) | Two-stage Cross-Encoder reranking pipeline |
+
+**Expected Output (`01_hybrid_search.py`):**
+```text
+=== Hybrid Search: BM25 (Keyword) + FAISS (Dense Vector) ===
+Query: 'What does error ERR-8092 mean?'
+Retrieved 3 merged documents:
+  [1]: Error code ERR-8092 indicates connection pool starvation. (Type: error_log)
+  ...
+```
+
+### Related Topics
+- Previous: [Module 05 — RAG Fundamentals](../05-rag-fundamentals/README.md)
+- Next: [Module 07 — Tools & Agents](../07-tools-and-agents/README.md)
+- Capstone Application: [Capstone 01 — RAG Knowledge Assistant](../10-capstone-projects/01-rag-knowledge-assistant/README.md)
+- Full Handbook Index: [Root README](../README.md)
+
+### Further Reading
+- [LangChain Official Documentation](https://docs.langchain.com/)
+- [RAG-Engineering Companion Repo](https://github.com/swapnil3104/RAG-Engineering)

@@ -2,23 +2,31 @@
 
 > **A comprehensive, developer-focused guide to mastering workflows, pipelines, and orchestration in LangChain using modern LangChain Expression Language (LCEL) and legacy paradigms.**
 
+> [!NOTE]
+> **Part of [Module 03: LCEL & Runnables](../README.md)**
+>
+> **Prerequisites:** Python 3.10+, [Module 01 — Foundations](../../01-foundations/README.md), and [Module 02 — Prompts & Structured Output](../../02-prompts-and-structured-output/README.md).
+>
+> **Version Compatibility Note (LangChain v1.0+):** Classic helper chains (`LLMChain`, `SequentialChain`, `create_stuff_documents_chain`, `create_history_aware_retriever`, `create_retrieval_chain`) moved to the **`langchain-classic`** package (`from langchain_classic.chains import ...`). Modern code should prefer direct LCEL composition or LangGraph.
+
 ---
 
 ## 📑 Table of Contents
 
-1. [🌟 Introduction & Fundamentals](#-1-introduction--fundamentals)
-2. [🧠 Core Concepts & Terminology](#-2-core-concepts--terminology)
-3. [🏗️ Architecture & Workflow](#️-3-architecture--workflow)
-4. [⚡ LangChain Expression Language (LCEL)](#-4-langchain-expression-language-lcel)
-5. [🧩 Types of Chains (Modern vs. Legacy)](#-5-types-of-chains-modern-vs-legacy)
-6. [💻 Practical Code Examples](#-6-practical-code-examples)
-7. [🚀 Advanced Chain Concepts](#-7-advanced-chain-concepts)
-8. [🌍 Real-World Use Cases](#-8-real-world-use-cases)
-9. [⚖️ Advantages & Limitations](#️-9-advantages--limitations)
-10. [🛡️ Best Practices & Common Mistakes](#️-10-best-practices--common-mistakes)
-11. [🛠️ Mini-Project: Automated Blog Content Generator](#️-11-mini-project-automated-blog-content-generator)
-12. [🎯 Interview Preparation & Key Takeaways](#-12-interview-preparation--key-takeaways)
-13. [⚡ Quick Revision & Cheat Sheet](#-13-quick-revision--cheat-sheet)
+1. [Introduction & Fundamentals](#-1-introduction--fundamentals)
+2. [Core Concepts & Terminology](#-2-core-concepts--terminology)
+3. [Architecture & Workflow](#-3-architecture--workflow)
+4. [LangChain Expression Language (LCEL)](#-4-langchain-expression-language-lcel)
+5. [Types of Chains (Modern vs. Legacy)](#-5-types-of-chains-modern-vs-legacy)
+6. [Practical Code Examples](#-6-practical-code-examples)
+7. [Advanced Chain Concepts](#-7-advanced-chain-concepts)
+8. [Real-World Use Cases](#-8-real-world-use-cases)
+9. [Advantages & Limitations](#-9-advantages--limitations)
+10. [Best Practices & Common Mistakes](#-10-best-practices--common-mistakes)
+11. [Mini-Project: Automated Blog Content Generator](#-11-mini-project-automated-blog-content-generator)
+12. [Interview Preparation & Key Takeaways](#-12-interview-preparation--key-takeaways)
+13. [Quick Revision & Cheat Sheet](#-13-quick-revision--cheat-sheet)
+14. [Companion Scripts, Related Topics & Further Reading](#14-companion-scripts-related-topics--further-reading)
 
 ---
 
@@ -298,13 +306,13 @@ Stateless chains can be wrapped with `RunnableWithMessageHistory` to automatical
 
 ```python
 from langchain_core.runnables.history import RunnableWithMessageHistory
-from langchain_community.chat_message_histories import ChatMessageHistory
+from langchain_core.chat_history import InMemoryChatMessageHistory
 
 store = {}
 
 def get_session_history(session_id: str):
     if session_id not in store:
-        store[session_id] = ChatMessageHistory()
+        store[session_id] = InMemoryChatMessageHistory()
     return store[session_id]
 
 conversational_chain = RunnableWithMessageHistory(
@@ -319,6 +327,8 @@ conversational_chain.invoke(
     config={"configurable": {"session_id": "user_123"}}
 )
 ```
+
+> **Note:** `InMemoryChatMessageHistory` from `langchain_core.chat_history` replaces the legacy `ChatMessageHistory` import from `langchain_community`. For stateful agents built with LangGraph / `create_agent`, prefer LangGraph checkpointers (see [Module 04 — Memory & Persistence](../../04-memory-and-persistence/README.md)).
 
 ---
 
@@ -340,7 +350,7 @@ conversational_chain.invoke(
 1. **First-Class Streaming:** Tokens stream end-to-end through intermediate parsers seamlessly.
 2. **Async & Parallel Native:** Built-in `ainvoke`, `abatch`, and `RunnableParallel` maximize throughput.
 3. **Observability Ready:** Seamless integration with **LangSmith** for step-by-step latency, token cost, and trace inspection.
-4. **Type Safety & Schema Inspection:** Chains expose `.input_schema` and `.output_schema` (Pydantic models) for API deployment (e.g., LangServe).
+4. **Type Safety & Schema Inspection:** Chains expose `.input_schema` and `.output_schema` (Pydantic models) for API deployment (e.g., FastAPI or LangSmith Deployment).
 
 ### ❌ Limitations
 1. **Cyclic Loops are Hard:** LCEL is designed for **Directed Acyclic Graphs (DAGs)**. If your workflow requires complex loops, self-correction cycles, or multi-agent state machines, use **LangGraph** instead.
@@ -484,3 +494,25 @@ flowchart LR
     style S3 fill:#e8f5e9,stroke:#2e7d32
     style S5 fill:#fce4ec,stroke:#c2185b
 ```
+
+---
+
+## 14. Companion Scripts, Related Topics & Further Reading
+
+### Scripts in This Directory
+
+| File | Pattern Demonstrated |
+| :--- | :--- |
+| [`simple_chain.py`](./simple_chain.py) | Basic `prompt \| model \| parser` LCEL chain |
+| [`sequential_chain.py`](./sequential_chain.py) | Multi-step sequential chaining |
+| [`parallel_chain.py`](./parallel_chain.py) | Concurrent execution with `RunnableParallel` |
+| [`conditional_chain.py`](./conditional_chain.py) | Branching/routing logic with `RunnableBranch` |
+
+### Related Topics
+- Parent Module: [Module 03 — LCEL & Runnables](../README.md)
+- Next: [Module 04 — Memory & Persistence](../../04-memory-and-persistence/README.md)
+- Full Handbook Index: [Root README](../../README.md)
+
+### Further Reading
+- [LangChain Official Documentation](https://docs.langchain.com/)
+- [LangChain v1.0 `langchain-classic` Migration Guide](https://docs.langchain.com/)

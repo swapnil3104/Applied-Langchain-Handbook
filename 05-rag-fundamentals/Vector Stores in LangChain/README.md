@@ -1,19 +1,26 @@
 # Vector Stores in LangChain: Complete Learning Resource
 
+> [!NOTE]
+> **Part of [Module 05: RAG Fundamentals](../README.md)**
+>
+> **Prerequisites:** [Text Splitters in LangChain](../Text%20Splitters%20in%20LangChain/README.md) and familiarity with vector embeddings.
+>
+> **Learning Objectives:** Understand cosine/$L_2$/dot-product similarity, compare FAISS/Chroma/Pinecone/Qdrant/pgvector, persist indexes locally, filter by metadata, and configure MMR retrieval.
+
 ## 📚 Table of Contents
-1. [🚀 Introduction & Fundamentals](#1-introduction--fundamentals)
-2. [🧠 Core Concepts & Terminology](#2-core-concepts--terminology)
-3. [🏗️ Architecture & Workflow](#3-architecture--workflow)
-4. [🗄️ Popular Vector Stores in LangChain](#4-popular-vector-stores-in-langchain)
-5. [💻 Practical Code Examples](#5-practical-code-examples)
-6. [🎯 Use Cases & Real-World Applications](#6-use-cases--real-world-applications)
-7. [⚖️ Advantages & Limitations](#7-advantages--limitations)
-8. [🔬 Advanced Concepts](#8-advanced-concepts)
-9. [🛠️ Mini-Project: Technical Documentation Q&A](#9-mini-project-technical-documentation-qa)
-10. [✅ Best Practices & Common Mistakes](#10-best-practices--common-mistakes)
-11. [💼 Interview Preparation Points](#11-interview-preparation-points)
-12. [⚡ Quick Revision & Roadmap](#12-quick-revision--roadmap)
-13. [🔗 Detailed RAG Reference](#13-detailed-rag-reference)
+1. [Introduction & Fundamentals](#1--introduction--fundamentals)
+2. [Core Concepts & Terminology](#2--core-concepts--terminology)
+3. [Architecture & Workflow](#3--architecture--workflow)
+4. [Popular Vector Stores in LangChain](#4--popular-vector-stores-in-langchain)
+5. [Practical Code Examples](#5--practical-code-examples)
+6. [Use Cases & Real-World Applications](#6--use-cases--real-world-applications)
+7. [Advantages & Limitations](#7--advantages--limitations)
+8. [Advanced Concepts](#8--advanced-concepts)
+9. [Mini-Project: Technical Documentation Q&A](#9--mini-project-technical-documentation-qa)
+10. [Best Practices & Common Mistakes](#10--best-practices--common-mistakes)
+11. [Interview Preparation Points](#11--interview-preparation-points)
+12. [Quick Revision & Roadmap](#12--quick-revision--roadmap)
+13. [Detailed RAG Reference](#13--detailed-rag-reference)
 
 ---
 
@@ -108,7 +115,7 @@ LangChain integrates with both lightweight local libraries and enterprise distri
 
 ### Installation
 ```bash
-pip install langchain-core langchain-community langchain-openai langchain-text-splitters faiss-cpu chromadb
+pip install langchain-core langchain-community langchain-openai langchain-text-splitters langchain-chroma faiss-cpu chromadb
 ```
 
 ### 5.1 Basic Vector Store Operations (Chroma)
@@ -375,3 +382,13 @@ flowchart LR
 For in-depth implementations, production RAG architectures, advanced retrieval strategies, and hands-on code examples, refer to my RAG Engineering repository:
 
 * **Repository Link:** [https://github.com/swapnil3104/RAG-Engineering.git](https://github.com/swapnil3104/RAG-Engineering.git)
+
+### Companion Notebook in This Directory
+- [`langchain_chroma.ipynb`](./langchain_chroma.ipynb) — hands-on Chroma vector store CRUD, persistence, and similarity search notebook.
+
+### Related Topics
+- Previous: [Text Splitters in LangChain](../Text%20Splitters%20in%20LangChain/README.md)
+- Next: [Retrievers in LangChain](../Retrievers%20in%20LangChain/README.md)
+- Parent Module: [Module 05 — RAG Fundamentals](../README.md)
+- Full Handbook Index: [Root README](../../README.md)
+- Official Docs: [LangChain Documentation](https://docs.langchain.com/)

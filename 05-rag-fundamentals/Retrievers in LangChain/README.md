@@ -2,35 +2,29 @@
 
 A **Retriever** in LangChain is a foundational interface that returns relevant documents given an unstructured query. Unlike a Vector Store (which stores data and performs similarity searches), a Retriever is purely a **read/fetch interface** designed to seamlessly integrate into Retrieval-Augmented Generation (RAG) pipelines using the LangChain Expression Language (LCEL).
 
+> [!NOTE]
+> **Part of [Module 05: RAG Fundamentals](../README.md)**
+>
+> **Prerequisites:** [Vector Stores in LangChain](../Vector%20Stores%20in%20LangChain/README.md) and [Module 03 — LCEL & Runnables](../../03-lcel-and-runnables/README.md).
+>
+> **LangChain v1.0+ Migration Note:** Wrapper retrievers formerly under `langchain.retrievers` (`MultiQueryRetriever`, `ContextualCompressionRetriever`, `EnsembleRetriever`, `ParentDocumentRetriever`) moved to **`langchain_classic.retrievers`** (`pip install langchain-classic`). Vector store `.as_retriever()` and `langchain_community.retrievers.BM25Retriever` remain unchanged.
+
 ## 📑 Table of Contents
 
- 1. [🧠 Fundamentals & Core Architecture](#1--fundamentals--core-architecture)
-
- 2. [📚 Important Concepts & Terminology](#2--important-concepts--terminology)
-
- 3. [⚖️ Retriever vs. Vector Store](#3-️-retriever-vs-vector-store)
-
- 4. [🗂️ Types of Retrievers in LangChain](#4-️-types-of-retrievers-in-langchain)
-
- 5. [💻 Practical Code Examples](#5--practical-code-examples)
-
- 6. [🚀 Advanced Retrieval Strategies](#6--advanced-retrieval-strategies)
-
- 7. [🌍 Real-World Use Cases](#7--real-world-use-cases)
-
- 8. [✅ Advantages & ⚠️ Limitations](#8--advantages--️-limitations)
-
- 9. [🛠️ Best Practices & ❌ Common Mistakes](#9-️-best-practices---common-mistakes)
-
-10. [🎯 Interview Preparation Points](#10--interview-preparation-points)
-
-11. [🏗️ Mini-Project: Production-Grade Hybrid Retriever](#11-️-mini-project-production-grade-hybrid-retriever)
-
-12. [⚡ Quick Revision & Roadmap](#12--quick-revision--roadmap)
-
-13. [📖 Official Documentation](#13--official-documentation)
-
-14. [🔗 Detailed RAG Reference](#14--detailed-rag-reference)
+1. [Fundamentals & Core Architecture](#1--fundamentals--core-architecture)
+2. [Important Concepts & Terminology](#2--important-concepts--terminology)
+3. [Retriever vs. Vector Store](#3--retriever-vs-vector-store)
+4. [Types of Retrievers in LangChain](#4--types-of-retrievers-in-langchain)
+5. [Practical Code Examples](#5--practical-code-examples)
+6. [Advanced Retrieval Strategies](#6--advanced-retrieval-strategies)
+7. [Real-World Use Cases](#7--real-world-use-cases)
+8. [Advantages & Limitations](#8--advantages---limitations)
+9. [Best Practices & Common Mistakes](#9--best-practices---common-mistakes)
+10. [Interview Preparation Points](#10--interview-preparation-points)
+11. [Mini-Project: Production-Grade Hybrid Retriever](#11--mini-project-production-grade-hybrid-retriever)
+12. [Quick Revision & Roadmap](#12--quick-revision--roadmap)
+13. [Official Documentation](#13--official-documentation)
+14. [Detailed RAG Reference](#14--detailed-rag-reference)
 
 ## 1. 🧠 Fundamentals & Core Architecture
 
@@ -398,16 +392,21 @@ flowchart LR
 
 ## 13. 📖 Official Documentation
 
-* **LangChain Retrievers Conceptual Guide:** [https://python.langchain.com/docs/concepts/retrievers/](https://python.langchain.com/docs/concepts/retrievers/)
+* **LangChain Official Documentation:** [https://docs.langchain.com/](https://docs.langchain.com/)
 
-* **LangChain Retrievers How-To Guides:** [https://python.langchain.com/docs/how_to/#retrievers](https://python.langchain.com/docs/how_to/#retrievers)
+* **LangChain Retrieval Concepts:** [https://docs.langchain.com/oss/python/langchain/rag](https://docs.langchain.com/oss/python/langchain/rag)
 
-* **LangChain `BaseRetriever` API Reference:** [https://python.langchain.com/api_reference/core/retrievers/langchain_core.retrievers.BaseRetriever.html](https://python.langchain.com/api_reference/core/retrievers/langchain_core.retrievers.BaseRetriever.html)
-
-* **LangChain Integrations (All Retrievers):** [https://python.langchain.com/docs/integrations/retrievers/](https://python.langchain.com/docs/integrations/retrievers/)
+* **LangChain `BaseRetriever` API Reference:** [https://reference.langchain.com/python/langchain_core/retrievers/](https://reference.langchain.com/python/langchain_core/retrievers/)
 
 ## 14. 🔗 Detailed RAG Reference
 
 For a complete, end-to-end deep dive into production RAG engineering, architectures, chunking strategies, evaluation, and implementations, refer to my RAG repository:
 
 * **Repository:** [RAG-Engineering](https://github.com/swapnil3104/RAG-Engineering.git)
+
+### Companion Notebook & Related Topics
+- [`langchain_retrievers.ipynb`](./langchain_retrievers.ipynb) — hands-on notebook covering Wikipedia, Vector Store, MMR, MultiQuery, and Contextual Compression retrievers.
+- Previous: [Vector Stores in LangChain](../Vector%20Stores%20in%20LangChain/README.md)
+- Next Module: [Module 06 — Advanced RAG](../../06-advanced-rag/README.md)
+- Parent Module: [Module 05 — RAG Fundamentals](../README.md)
+- Full Handbook Index: [Root README](../../README.md)

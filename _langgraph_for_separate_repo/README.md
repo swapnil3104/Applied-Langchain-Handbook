@@ -1,37 +1,45 @@
-# 📚 Module 08: LangGraph Workflows & Multi-Agent Systems
+# 📚 LangGraph Companion Guide: Workflows & Multi-Agent Systems
 
 > A comprehensive, production-grade guide to cyclical cognitive architectures with LangGraph: StateGraph state machines, reducers, dynamic conditional edges, Human-in-the-Loop (HITL) checkpoints, and hierarchical multi-agent supervisor topologies.
+
+> [!NOTE]
+> **Repository Location Note:** This companion guide lives under `_langgraph_for_separate_repo/` (staged for extraction into a standalone LangGraph repository). It complements the core **LangChain** modules (`01`–`10`) in this handbook.
+>
+> **Prerequisites:** Completed [Module 03 — LCEL & Runnables](../03-lcel-and-runnables/README.md), [Module 04 — Memory & Persistence](../04-memory-and-persistence/README.md), and [Module 07 — Tools & Agents](../07-tools-and-agents/README.md).
+>
+> **Learning Objectives:** Model cyclic workflows with `StateGraph`, manage state deltas via `add_messages` reducers, configure breakpoints (`interrupt_before` / `interrupt_after`), and coordinate specialist agents with the Supervisor pattern.
 
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Core Architecture & The StateGraph Paradigm](#10-️-core-architecture--the-stategraph-paradigm)
+- [1.0 Core Architecture & The StateGraph Paradigm](#10--core-architecture--the-stategraph-paradigm)
   - [1.1 Why LangGraph: Beyond Linear DAGs to Cyclical State Machines](#11-why-langgraph-beyond-linear-dags-to-cyclical-state-machines)
   - [1.2 The State Machine Anatomy: State, Nodes, Edges, Reducers](#12-the-state-machine-anatomy-state-nodes-edges-reducers)
   - [1.3 Core Primitives & Terminology](#13-core-primitives--terminology)
-- [2.0 🧠 State Schemas & Reducer Mechanics](#20--state-schemas--reducer-mechanics)
+- [2.0 State Schemas & Reducer Mechanics](#20--state-schemas--reducer-mechanics)
   - [2.1 Defining Typed State with `TypedDict`](#21-defining-typed-state-with-typeddict)
   - [2.2 The `add_messages` Reducer & Automatic Deduplication](#22-the-add_messages-reducer--automatic-deduplication)
   - [2.3 Node Contract: Returning Delta Updates](#23-node-contract-returning-delta-updates)
-- [3.0 🔀 Control Flow: Fixed & Conditional Edges](#30--control-flow-fixed--conditional-edges)
+- [3.0 Control Flow: Fixed & Conditional Edges](#30--control-flow-fixed--conditional-edges)
   - [3.1 Fixed Sequential Edges (`add_edge`)](#31-fixed-sequential-edges-add_edge)
   - [3.2 Dynamic Routing via Conditional Edges (`add_conditional_edges`)](#32-dynamic-routing-via-conditional-edges-add_conditional_edges)
   - [3.3 Cyclical Reasoning & Preventing Infinite Loops](#33-cyclical-reasoning--preventing-infinite-loops)
-- [4.0 🛑 Human-in-the-Loop (HITL) & Breakpoints](#40--human-in-the-loop-hitl--breakpoints)
+- [4.0 Human-in-the-Loop (HITL) & Breakpoints](#40--human-in-the-loop-hitl--breakpoints)
   - [4.1 Compile-Time Breakpoints (`interrupt_before` & `interrupt_after`)](#41-compile-time-breakpoints-interrupt_before--interrupt_after)
   - [4.2 Inspecting, Auditing & Editing State During Halts](#42-inspecting-auditing--editing-state-during-halts)
   - [4.3 Resuming Suspended Executions](#43-resuming-suspended-executions)
-- [5.0 👥 Multi-Agent Architectures: Supervisor Pattern](#50--multi-agent-architectures-supervisor-pattern)
+- [5.0 Multi-Agent Architectures: Supervisor Pattern](#50--multi-agent-architectures-supervisor-pattern)
   - [5.1 Decomposing Monolith Agents into Specialist Subgraphs](#51-decomposing-monolith-agents-into-specialist-subgraphs)
   - [5.2 The Supervisor Router Pattern](#52-the-supervisor-router-pattern)
   - [5.3 Cross-Agent State Synthesis & Return Gates](#53-cross-agent-state-synthesis--return-gates)
-- [6.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#60-️-advantages-limitations--architecture-trade-offs)
-- [7.0 🏢 Real-World Production Patterns](#70--real-world-production-patterns)
-- [8.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#80-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
-- [9.0 💼 Technical Interview Preparation: Questions & Scenarios](#90--technical-interview-preparation-questions--scenarios)
-- [10.0 🛠️ Practical Hands-On Implementation Guide](#100-️-practical-hands-on-implementation-guide)
-- [11.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#110--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [6.0 Advantages, Limitations & Architecture Trade-offs](#60--advantages-limitations--architecture-trade-offs)
+- [7.0 Real-World Production Patterns](#70--real-world-production-patterns)
+- [8.0 Common Pitfalls & Anti-Patterns (And How to Fix Them)](#80--common-pitfalls--anti-patterns-and-how-to-fix-them)
+- [9.0 Technical Interview Preparation: Questions & Scenarios](#90--technical-interview-preparation-questions--scenarios)
+- [10.0 Practical Hands-On Implementation Guide](#100--practical-hands-on-implementation-guide)
+- [11.0 Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#110--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [12.0 Companion Scripts, Related Topics & Further Reading](#120-companion-scripts-related-topics--further-reading)
 
 ---
 
@@ -259,6 +267,15 @@ flowchart TD
 
 ---
 
+### 5.3 Cross-Agent State Synthesis & Return Gates
+
+Every specialist worker node should write its structured summary back into a dedicated state key (or tagged `AIMessage(name="sql_worker", content=...)`) before returning control to the Supervisor. A return gate validates:
+- **Completion status:** Did the worker satisfy its sub-goal or hit an error?
+- **Hop budget:** Total supervisor→worker round-trips remain under `max_hops` (preventing endless ping-pong delegation).
+- **Synthesis trigger:** Once all required worker findings are present, the Supervisor routes to a final synthesis step and exits to `END`.
+
+---
+
 ## 6.0 ⚖️ Advantages, Limitations & Architecture Trade-offs
 
 | Dimension | Advantages & Strengths | Limitations & Bottlenecks | Recommended Engineering Mitigation |
@@ -423,3 +440,26 @@ flowchart LR
     D --> E["5. Implement HITL Breakpoints"]
     E --> F["6. Scale to Multi-Agent Supervisor Networks"]
 ```
+
+---
+
+## 12.0 Companion Scripts, Related Topics & Further Reading
+
+### Runnable Scripts in This Directory
+
+| File | Pattern Demonstrated |
+| :--- | :--- |
+| [`01_state_and_nodes.py`](./01_state_and_nodes.py) | `StateGraph`, `TypedDict` state schemas, reducers, and node delta updates |
+| [`02_conditional_edges.py`](./02_conditional_edges.py) | Dynamic routing and bounded cyclic refinement loops |
+| [`03_human_in_the_loop.py`](./03_human_in_the_loop.py) | Checkpointers and HITL approval breakpoints |
+| [`04_multi_agent_supervisor.py`](./04_multi_agent_supervisor.py) | Supervisor routing across specialist worker nodes |
+
+### Related Topics
+- LCEL Pipelines: [Module 03 — LCEL & Runnables](../03-lcel-and-runnables/README.md)
+- Memory & Checkpointing: [Module 04 — Memory & Persistence](../04-memory-and-persistence/README.md)
+- Tool-Calling Agents: [Module 07 — Tools & Agents](../07-tools-and-agents/README.md)
+- Full Handbook Index: [Root README](../README.md)
+
+### Further Reading
+- [LangGraph Official Documentation](https://docs.langchain.com/oss/python/langgraph/overview)
+- [LangChain Official Documentation](https://docs.langchain.com/)

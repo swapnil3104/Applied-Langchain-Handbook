@@ -1,33 +1,52 @@
 # 📚 Module 07: Tools & Autonomous Agents in LangChain
 
-> A comprehensive, production-grade guide to building autonomous agent loops: typed tool creation via `@tool`, OpenAPI/JSON schema generation, ToolMessage protocol handshakes, and ReAct decision-making cycles in LangChain v1.0.
+> A comprehensive, production-grade guide to building autonomous agent loops: typed tool creation via `@tool`, OpenAPI/JSON schema generation, ToolMessage protocol handshakes, ReAct decision-making cycles, and modern `create_agent` orchestration in LangChain v1.0.
+
+> [!NOTE]
+> **Overview** — Learn how LLMs move from passive text generators to action-taking systems by declaring typed tools, binding JSON schemas, executing `ToolMessage` handshakes, and running bounded agent loops.
+>
+> **Learning Objectives**
+> - Define validated tools using `@tool`, `StructuredTool`, and Pydantic `args_schema`.
+> - Execute the `model.bind_tools()` → `AIMessage.tool_calls` → `ToolMessage` handshake protocol.
+> - Distinguish **LangChain v0.3 (`create_tool_calling_agent` + `AgentExecutor`)** from **LangChain v1.0+ (`create_agent`)**.
+> - Apply security controls (read-only defaults, sandboxing, error handling, iteration caps).
+>
+> **Prerequisites**
+> - Completed [Module 01 — Foundations](../01-foundations/README.md) and [Module 02 — Prompts & Structured Output](../02-prompts-and-structured-output/README.md).
+>
+> **LangChain v0.3 vs. v1.0+ Agent API Note:**
+> | Era | API | Package | Status |
+> | :--- | :--- | :--- | :--- |
+> | **v0.3.x (Classic)** | `create_tool_calling_agent` + `AgentExecutor` | `langchain.agents` *(moved to `langchain_classic.agents` in v1.0+)* | Used in [`03_create_agent_loop.py`](./03_create_agent_loop.py) |
+> | **v1.0+ (Modern)** | `create_agent(model, tools, system_prompt=...)` | `langchain.agents` *(runs on LangGraph runtime)* | **Recommended for new projects** |
 
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Core Architecture & The Agent Paradigm](#10-️-core-architecture--the-agent-paradigm)
+- [1.0 Core Architecture & The Agent Paradigm](#10--core-architecture--the-agent-paradigm)
   - [1.1 From Static Chains to Dynamic Autonomous Agents](#11-from-static-chains-to-dynamic-autonomous-agents)
   - [1.2 The ReAct Framework: Thought, Action, Observation](#12-the-react-framework-thought-action-observation)
   - [1.3 Core Primitives & Terminology](#13-core-primitives--terminology)
-- [2.0 🛠️ Typed Tool Creation with the `@tool` Decorator](#20-️-typed-tool-creation-with-the-tool-decorator)
+- [2.0 Typed Tool Creation with the `@tool` Decorator](#20--typed-tool-creation-with-the-tool-decorator)
   - [2.1 The `@tool` Decorator Syntax & Docstring Inference](#21-the-tool-decorator-syntax--docstring-inference)
   - [2.2 Strict Schema Validation with Pydantic `args_schema`](#22-strict-schema-validation-with-pydantic-args_schema)
   - [2.3 Error Handling & Fallbacks Inside Tool Functions](#23-error-handling--fallbacks-inside-tool-functions)
-- [3.0 📦 Prebuilt Tools Ecosystem](#30--prebuilt-tools-ecosystem)
+- [3.0 Prebuilt Tools Ecosystem](#30--prebuilt-tools-ecosystem)
   - [3.1 Web Search & Information Retrieval (DuckDuckGo, Tavily)](#31-web-search--information-retrieval-duckduckgo-tavily)
   - [3.2 Analytical Code Execution (PythonREPL)](#32-analytical-code-execution-pythonrepl)
   - [3.3 Relational Database Tools (SQLDatabaseToolkit)](#33-relational-database-tools-sqldatabasetoolkit)
-- [4.0 🔄 The Autonomous Execution Loop](#40--the-autonomous-execution-loop)
+- [4.0 The Autonomous Execution Loop](#40--the-autonomous-execution-loop)
   - [4.1 Tool Binding with `model.bind_tools()`](#41-tool-binding-with-modelbind_tools)
   - [4.2 The ToolMessage Handshake Protocol](#42-the-toolmessage-handshake-protocol)
   - [4.3 Multi-Turn Reasoning and Loop Termination](#43-multi-turn-reasoning-and-loop-termination)
-- [5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#50-️-advantages-limitations--architecture-trade-offs)
-- [6.0 🏢 Real-World Production Patterns](#60--real-world-production-patterns)
-- [7.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
-- [8.0 💼 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
-- [9.0 🛠️ Practical Hands-On Implementation Guide](#90-️-practical-hands-on-implementation-guide)
-- [10.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [5.0 Advantages, Limitations & Architecture Trade-offs](#50--advantages-limitations--architecture-trade-offs)
+- [6.0 Real-World Production Patterns](#60--real-world-production-patterns)
+- [7.0 Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70--common-pitfalls--anti-patterns-and-how-to-fix-them)
+- [8.0 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
+- [9.0 Practical Hands-On Implementation Guide](#90--practical-hands-on-implementation-guide)
+- [10.0 Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [11.0 Companion Guides, Files, Related Topics & Further Reading](#110-companion-guides-files-related-topics--further-reading)
 
 ---
 
@@ -149,6 +168,15 @@ LangChain Community provides battle-tested prebuilt tools:
 | **Wikipedia** | `langchain_community.tools import WikipediaQueryRun` | Encyclopedic search and factual lookup |
 | **Python REPL** | `langchain_experimental.utilities import PythonREPL` | Sandboxed Python code evaluation for math and analytics |
 | **SQL Database** | `langchain_community.agent_toolkits import SQLDatabaseToolkit` | Schema exploration, query checking, and database execution |
+
+### 3.1 Web Search & Information Retrieval (DuckDuckGo, Tavily)
+Use `DuckDuckGoSearchRun` for zero-key prototyping and **`TavilySearch`** (from `langchain-tavily`, replacing legacy `TavilySearchResults`) for structured, RAG-friendly web search results in production.
+
+### 3.2 Analytical Code Execution (PythonREPL)
+`PythonREPL` lets agents evaluate numeric calculations or data transformations reliably. **Never** run untrusted LLM-generated code directly on your host machine—isolate execution inside a container/sandbox with network restrictions and memory/CPU limits.
+
+### 3.3 Relational Database Tools (SQLDatabaseToolkit)
+`SQLDatabaseToolkit` pairs schema-inspection, query-checking, and query-execution tools so agents can explore tables before writing SQL. Always connect with a **read-only database user** (see [Capstone 02 — NL-to-SQL Analyst](../10-capstone-projects/02-nl-to-sql-analyst/README.md)).
 
 ---
 
@@ -343,3 +371,56 @@ flowchart LR
     D --> E["5. Autonomous ReAct Decision Cycles"]
     E --> F["Next: Module 08 MCP & Middleware"]
 ```
+
+---
+
+## 11.0 Companion Guides, Files, Related Topics & Further Reading
+
+### Module 07 Runnable Scripts
+
+| File | Description |
+| :--- | :--- |
+| [`01_custom_tools.py`](./01_custom_tools.py) | Typed `@tool` definitions and Pydantic `args_schema` validation |
+| [`02_prebuilt_tools.py`](./02_prebuilt_tools.py) | Simulated web search, Python REPL, and SQL tools with safety controls |
+| [`03_create_agent_loop.py`](./03_create_agent_loop.py) | Tool-calling agent loop (`create_tool_calling_agent` + `AgentExecutor` on v0.3.x; mock mode offline) |
+
+### Nested Deep-Dive Guides
+
+| Sub-Guide | Topics Covered |
+| :--- | :--- |
+| [Tools in LangChain](./Tools%20in%20LangChain/README.md) | `@tool`, `StructuredTool`, `BaseTool`, `InjectedToolArg`, `response_format="content_and_artifact"` |
+| [Tool Calling in LangChain](./Tool%20Calling%20in%20LangChain/README.md) | `bind_tools()`, `tool_choice`, parallel tool calls, `ToolMessage` loop, streaming tool chunks |
+
+### Modern LangChain v1.0+ `create_agent` Quick Reference
+
+```python
+from langchain.agents import create_agent
+from langchain.chat_models import init_chat_model
+
+agent = create_agent(
+    model=init_chat_model("openai:gpt-4o-mini", temperature=0),
+    tools=[get_service_latency],
+    system_prompt="You are an SRE diagnostic assistant.",
+)
+# result = agent.invoke({"messages": [{"role": "user", "content": "Check billing-gateway"}]})
+```
+
+**Expected Output (`03_create_agent_loop.py`, Mock Mode):**
+```text
+1. Human Input: 'Server auth-api-3 is alerting. Diagnose it and restart it if degraded.'
+2. Agent Thought: Needs to call get_server_status for 'auth-api-3'.
+   Observation: Status: DEGRADED | CPU: 96% | Memory: 7.9GB/8GB | High latency alerts active.
+3. Agent Thought: Server is DEGRADED with 96% CPU. Initiating restart action.
+   Observation: Server 'auth-api-3' successfully restarted. Status: HEALTHY | CPU: 12% | Memory: 2.1GB/8GB.
+```
+
+### Related Topics
+- Previous: [Module 06 — Advanced RAG](../06-advanced-rag/README.md)
+- Next: [Module 08 — MCP & Middleware](../08-mcp-and-middleware/README.md)
+- Stateful Graphs & Multi-Agent: [LangGraph Companion Guide](../_langgraph_for_separate_repo/README.md)
+- Capstones: [NL-to-SQL Analyst](../10-capstone-projects/02-nl-to-sql-analyst/README.md) • [MCP Research Agent](../10-capstone-projects/03-mcp-research-agent/README.md)
+- Full Handbook Index: [Root README](../README.md)
+
+### Further Reading
+- [LangChain Official Documentation](https://docs.langchain.com/)
+- [LangChain Agents Guide](https://docs.langchain.com/oss/python/langchain/agents)

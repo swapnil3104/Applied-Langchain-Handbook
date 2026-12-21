@@ -2,32 +2,47 @@
 
 > A comprehensive, production-grade guide to the LangChain Expression Language (LCEL), the Runnable protocol, declarative chain composition via the pipe operator (`|`), parallel fan-out, dynamic routing, and resilient fallback strategies.
 
+> [!NOTE]
+> **Overview** — Master functional chain composition in LangChain using the unified `Runnable` interface (`invoke`, `stream`, `batch`, async variants) and compose reliable sequential, parallel, and branching workflows.
+>
+> **Learning Objectives**
+> - Compose prompts, models, parsers, and custom Python functions using the pipe operator (`|`).
+> - Execute concurrent branches with `RunnableParallel` and forward inputs with `RunnablePassthrough`.
+> - Implement dynamic routing, runtime swapping (`configurable_fields`), retries, and `.with_fallbacks()`.
+> - Know when to use LCEL (DAGs) versus **LangGraph** (cyclic/agentic workflows).
+>
+> **Prerequisites**
+> - Completed [Module 01 — Foundations](../01-foundations/README.md) and [Module 02 — Prompts & Structured Output](../02-prompts-and-structured-output/README.md).
+>
+> **Companion Deep-Dive:** See [Chains in LangChain (`./Chains in LangChain/README.md`)](./Chains%20in%20LangChain/README.md) for a detailed comparison of modern LCEL vs. legacy chain classes.
+
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Core Architecture & The Runnable Protocol](#10-️-core-architecture--the-runnable-protocol)
+- [1.0 Core Architecture & The Runnable Protocol](#10--core-architecture--the-runnable-protocol)
   - [1.1 Why LCEL Replaced Legacy Chains](#11-why-lcel-replaced-legacy-chains)
   - [1.2 The Standard Runnable Interface](#12-the-standard-runnable-interface)
   - [1.3 Core Primitives & Terminology](#13-core-primitives--terminology)
-- [2.0 🔗 Sequential Chaining with the Pipe Operator (`|`)](#20--sequential-chaining-with-the-pipe-operator-)
+- [2.0 Sequential Chaining with the Pipe Operator (`|`)](#20--sequential-chaining-with-the-pipe-operator-)
   - [2.1 Pipe Operator Composition Syntax](#21-pipe-operator-composition-syntax)
   - [2.2 Data Propagation & Transformation Between Steps](#22-data-propagation--transformation-between-steps)
   - [2.3 Custom Functional Logic with `RunnableLambda`](#23-custom-functional-logic-with-runnablelambda)
-- [3.0 ⚡ Parallel Execution with `RunnableParallel`](#30--parallel-execution-with-runnableparallel)
+- [3.0 Parallel Execution with `RunnableParallel`](#30--parallel-execution-with-runnableparallel)
   - [3.1 Concurrent Branching Architecture](#31-concurrent-branching-architecture)
   - [3.2 Propagating Unmodified Inputs with `RunnablePassthrough`](#32-propagating-unmodified-inputs-with-runnablepassthrough)
   - [3.3 Reducing Latency via Parallel Fan-Out](#33-reducing-latency-via-parallel-fan-out)
-- [4.0 🔀 Dynamic Routing, Conditional Branching & Fallbacks](#40--dynamic-routing-conditional-branching--fallbacks)
+- [4.0 Dynamic Routing, Conditional Branching & Fallbacks](#40--dynamic-routing-conditional-branching--fallbacks)
   - [4.1 Semantic and Custom Dynamic Routing](#41-semantic-and-custom-dynamic-routing)
   - [4.2 Fault-Tolerant High Availability with `.with_fallbacks()`](#42-fault-tolerant-high-availability-with-with_fallbacks)
   - [4.3 Configurable Fields and Runtime Swapping](#43-configurable-fields-and-runtime-swapping)
-- [5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#50-️-advantages-limitations--architecture-trade-offs)
-- [6.0 🏢 Real-World Production Patterns](#60--real-world-production-patterns)
-- [7.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
-- [8.0 💼 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
-- [9.0 🛠️ Practical Hands-On Implementation Guide](#90-️-practical-hands-on-implementation-guide)
-- [10.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [5.0 Advantages, Limitations & Architecture Trade-offs](#50--advantages-limitations--architecture-trade-offs)
+- [6.0 Real-World Production Patterns](#60--real-world-production-patterns)
+- [7.0 Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70--common-pitfalls--anti-patterns-and-how-to-fix-them)
+- [8.0 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
+- [9.0 Practical Hands-On Implementation Guide](#90--practical-hands-on-implementation-guide)
+- [10.0 Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [11.0 Companion Files, Related Topics & Further Reading](#110-companion-files-related-topics--further-reading)
 
 ---
 
@@ -252,6 +267,28 @@ backup_mini = init_chat_model("gpt-4o-mini", model_provider="openai", max_retrie
 ha_model = primary.with_fallbacks([backup_claude, backup_mini])
 ```
 
+### 4.3 Configurable Fields and Runtime Swapping
+
+`configurable_fields` and `configurable_alternatives` let you override parameters (such as `temperature`, `model`, or entire prompt templates) at `.invoke()` time via `config={"configurable": {...}}` without rebuilding the chain:
+
+```python
+from langchain_core.runnables import ConfigurableField
+from langchain.chat_models import init_chat_model
+
+base_model = init_chat_model("openai:gpt-4o-mini", temperature=0.0).configurable_fields(
+    temperature=ConfigurableField(
+        id="llm_temperature",
+        name="LLM Temperature",
+        description="Controls response creativity at runtime.",
+    )
+)
+
+# Deterministic extraction call
+# deterministic = base_model.invoke("Extract JSON", config={"configurable": {"llm_temperature": 0.0}})
+# Creative brainstorming call using the same Runnable instance
+# creative = base_model.invoke("Brainstorm names", config={"configurable": {"llm_temperature": 0.9}})
+```
+
 ---
 
 ## 5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs
@@ -403,3 +440,37 @@ flowchart LR
     D --> E["5. High-Availability with .with_fallbacks()"]
     E --> F["Next: Module 04 Memory & Persistence"]
 ```
+
+---
+
+## 11.0 Companion Files, Related Topics & Further Reading
+
+### Module 03 Runnable Scripts
+
+| File | Description |
+| :--- | :--- |
+| [`01_sequential_chains.py`](./01_sequential_chains.py) | Piping prompts, models, and parsers with `\|` |
+| [`02_parallel_execution.py`](./02_parallel_execution.py) | Concurrent fan-out with `RunnableParallel` and `RunnablePassthrough` |
+| [`03_routing_and_fallbacks.py`](./03_routing_and_fallbacks.py) | Conditional branching and `.with_fallbacks()` reliability |
+
+### Nested Deep-Dive Guides & Scripts
+- **[Chains in LangChain (`Chains in LangChain/README.md`)](./Chains%20in%20LangChain/README.md)**: Complete guide comparing modern LCEL vs. legacy chain classes, plus `simple_chain.py`, `sequential_chain.py`, `parallel_chain.py`, and `conditional_chain.py`.
+- **`langchain-runnables/`**: Focused demos for `runnable_sequence.py`, `runnable_parallel.py`, `runnable_passthrough.py`, `runnable_lambda.py`, and `runnable_branch.py`.
+
+**Expected Output (Section 9.0 Example):**
+```text
+--- ANALYSIS REPORT ---
+Summary: The database cluster migrated without downtime and reduced latency by 15%.
+Sentiment: POSITIVE
+Input Length: 82 chars
+```
+
+### Related Topics
+- Previous: [Module 02 — Prompts & Structured Output](../02-prompts-and-structured-output/README.md)
+- Next: [Module 04 — Memory & Persistence](../04-memory-and-persistence/README.md)
+- Cyclic Orchestration: [LangGraph Companion Guide](../_langgraph_for_separate_repo/README.md)
+- Full Handbook Index: [Root README](../README.md)
+
+### Further Reading
+- [LangChain Official Documentation](https://docs.langchain.com/)
+- [LangChain Core Runnables API Reference](https://reference.langchain.com/python/langchain_core/runnables/)

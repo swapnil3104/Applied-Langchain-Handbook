@@ -2,25 +2,32 @@
 
 > **A comprehensive, production-grade learning resource covering fundamentals, architecture, code examples, advanced patterns, and RAG integration for LangChain Document Loaders.**
 
+> [!NOTE]
+> **Part of [Module 05: RAG Fundamentals](../README.md)**
+>
+> **Prerequisites:** Python 3.10+, [Module 01 — Foundations](../../01-foundations/README.md), and familiarity with generators/iterators.
+>
+> **Learning Objectives:** Understand the `Document` schema, compare eager (`load()`) vs. lazy (`lazy_load()`) ingestion, pick the right loader for text/PDF/CSV/JSON/web sources, and build custom `BaseLoader` subclasses.
+
 ---
 
 ## 📑 Table of Contents
 
-1. [🚀 Introduction & Fundamentals](#1--introduction--fundamentals)
-2. [🏗️ Core Architecture & The `Document` Object](#2--core-architecture--the-document-object)
-3. [📖 Key Terminology & Concepts](#3--key-terminology--concepts)
-4. [🗂️ Taxonomy of Document Loaders](#4--taxonomy-of-document-loaders)
-5. [💻 Practical Code Examples](#5--practical-code-examples)
-6. [📊 Comparisons & Decision Matrices](#6--comparisons--decision-matrices)
-7. [🔄 End-to-End Workflows & Diagrams](#7--end-to-end-workflows--diagrams)
-8. [🎯 Real-World Use Cases](#8--real-world-use-cases)
-9. [⚖️ Advantages & Limitations](#9--advantages--limitations)
-10. [🧠 Advanced Concepts & Custom Loaders](#10--advanced-concepts--custom-loaders)
-11. [🛠️ Practical Mini-Project: Multi-Source Knowledge Ingestion Pipeline](#11--practical-mini-project-multi-source-knowledge-ingestion-pipeline)
-12. [✅ Best Practices & ⚠️ Common Mistakes](#12--best-practices--️-common-mistakes)
-13. [💼 Interview Preparation Points](#13--interview-preparation-points)
-14. [⚡ Quick Revision Sheet](#14--quick-revision-sheet)
-15. [🔗 Detailed RAG Reference & Repository](#15--detailed-rag-reference--repository)
+1. [Introduction & Fundamentals](#1--introduction--fundamentals)
+2. [Core Architecture & The `Document` Object](#2--core-architecture--the-document-object)
+3. [Key Terminology & Concepts](#3--key-terminology--concepts)
+4. [Taxonomy of Document Loaders](#4--taxonomy-of-document-loaders)
+5. [Practical Code Examples](#5--practical-code-examples)
+6. [Comparisons & Decision Matrices](#6--comparisons--decision-matrices)
+7. [End-to-End Workflows & Diagrams](#7--end-to-end-workflows--diagrams)
+8. [Real-World Use Cases](#8--real-world-use-cases)
+9. [Advantages & Limitations](#9--advantages--limitations)
+10. [Advanced Concepts & Custom Loaders](#10--advanced-concepts--custom-loaders)
+11. [Practical Mini-Project: Multi-Source Knowledge Ingestion Pipeline](#11--practical-mini-project-multi-source-knowledge-ingestion-pipeline)
+12. [Best Practices & Common Mistakes](#12--best-practices---common-mistakes)
+13. [Interview Preparation Points](#13--interview-preparation-points)
+14. [Quick Revision Sheet](#14--quick-revision-sheet)
+15. [Detailed RAG Reference & Companion Files](#15--detailed-rag-reference--repository)
 
 ---
 
@@ -184,9 +191,9 @@ import bs4
 from langchain_community.document_loaders import WebBaseLoader
 
 loader = WebBaseLoader(
-    web_paths=("https://python.langchain.com/docs/introduction/",),
+    web_paths=("https://docs.langchain.com/",),
     bs_kwargs={
-        "parse_only": bs4.SoupStrainer(class_=("theme-doc-markdown",))
+        "parse_only": bs4.SoupStrainer("main")
     }
 )
 docs = loader.load()
@@ -517,3 +524,16 @@ To explore how **Document Loaders** integrate into complete, end-to-end **Retrie
   - Modular RAG pipeline implementations (from Naive RAG to Advanced/Production RAG).
   - Practical ingestion workflows using Document Loaders and Text Splitters.
   - Indexing, retrieval optimization, and end-to-end engineering patterns.
+
+### Companion Scripts in This Directory
+- [`text_loader.py`](./text_loader.py) — loads `cricket.txt`
+- [`csv_loader.py`](./csv_loader.py) — loads `Social_Network_Ads.csv`
+- [`pdf_loader.py`](./pdf_loader.py) — loads `dl-curriculum.pdf`
+- [`directory_loader.py`](./directory_loader.py) — batch loads PDFs from [`books/`](./books/) *(contains `books/readme.md` fixture)*
+- [`webbase_loader.py`](./webbase_loader.py) — scrapes web documentation
+
+### Related Topics
+- Parent Module: [Module 05 — RAG Fundamentals](../README.md)
+- Next Step: [Text Splitters in LangChain](../Text%20Splitters%20in%20LangChain/README.md)
+- Full Handbook Index: [Root README](../../README.md)
+- Official Docs: [LangChain Document Loaders](https://docs.langchain.com/)

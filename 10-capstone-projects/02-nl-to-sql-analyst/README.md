@@ -1,26 +1,34 @@
 # 📚 Capstone 02: Self-Correcting Natural Language to SQL Analyst Agent
 
-> A production-grade cognitive architecture built with LangGraph: schema-aware SQL generation, read-only database query execution, automated error interception, and self-healing cyclic retry loops.
+> A self-healing NL-to-SQL analyst implementing schema-aware SQL generation, read-only database query execution, automated error interception, and bounded retry loops.
+
+> [!NOTE]
+> **Implementation Note:** The runnable code in [`agent.py`](./agent.py) (`LangChainSQLAnalyst`) implements this self-healing loop in **pure Python / LangChain** using a bounded `while retry_count <= self.max_retries` loop so it runs cleanly with zero extra setup. The architecture diagrams below also show how the identical state machine maps directly to a **LangGraph `StateGraph`**.
+>
+> **Prerequisites:** [Module 07 — Tools & Agents](../../07-tools-and-agents/README.md) and basic SQL/SQLite familiarity.
+>
+> **Learning Objectives:** Build a self-correcting SQL execution loop, enforce read-only SQLite guardrails, and bound retries to avoid runaway loops.
 
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Architecture & Cyclical Cognitive Workflow](#10-️-architecture--cyclical-cognitive-workflow)
+- [1.0 Architecture & Cyclical Cognitive Workflow](#10--architecture--cyclical-cognitive-workflow)
   - [1.1 Why Simple NL-to-SQL Prompts Fail in Production](#11-why-simple-nl-to-sql-prompts-fail-in-production)
   - [1.2 The Self-Healing Graph Architecture](#12-the-self-healing-graph-architecture)
   - [1.3 State Schema & Data Flow](#13-state-schema--data-flow)
-- [2.0 🛠️ Graph Nodes & Cyclic Logic](#20-️-graph-nodes--cyclic-logic)
+- [2.0 Graph Nodes & Cyclic Logic](#20--graph-nodes--cyclic-logic)
   - [2.1 SQL Generation Node](#21-sql-generation-node)
   - [2.2 Safe Database Execution Node](#22-safe-database-execution-node)
   - [2.3 Error Interception & The Healing Refactor Loop](#23-error-interception--the-healing-refactor-loop)
-- [3.0 🛡️ Security & Read-Only Guardrails](#30-️-security--read-only-guardrails)
+- [3.0 Security & Read-Only Guardrails](#30--security--read-only-guardrails)
   - [3.1 Preventing Destructive DDL / DML Operations](#31-preventing-destructive-ddl--dml-operations)
   - [3.2 SQL Injection Prevention](#32-sql-injection-prevention)
-- [4.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#40-️-advantages-limitations--architecture-trade-offs)
-- [5.0 ⚠️ Common Pitfalls & Anti-Patterns](#50-️-common-pitfalls--anti-patterns)
-- [6.0 💼 Technical Interview Preparation: Questions & Scenarios](#60--technical-interview-preparation-questions--scenarios)
-- [7.0 ⚡ Quick Revision, Key Formulas & Setup Commands](#70--quick-revision-key-formulas--setup-commands)
+- [4.0 Advantages, Limitations & Architecture Trade-offs](#40--advantages-limitations--architecture-trade-offs)
+- [5.0 Common Pitfalls & Anti-Patterns](#50--common-pitfalls--anti-patterns)
+- [6.0 Technical Interview Preparation: Questions & Scenarios](#60--technical-interview-preparation-questions--scenarios)
+- [7.0 Quick Revision, Key Formulas & Setup Commands](#70--quick-revision-key-formulas--setup-commands)
+- [8.0 Project Files, Related Topics & Further Reading](#80-project-files-related-topics--further-reading)
 
 ---
 
@@ -130,6 +138,13 @@ def execute_query(sql: str) -> dict:
     # Execute query...
 ```
 
+### 3.2 SQL Injection Prevention
+
+Keyword blocklists alone are **defense in depth**, not sufficient security. In production:
+1. Enforce a **read-only database role** (`GRANT SELECT` only) at the database engine level (or open SQLite in `mode=ro` URI mode).
+2. Disallow multiple stacked statements (`;`) and restrict queries with an allowlist of approved tables/views.
+3. Use parameterized queries whenever passing user-supplied filter values, and enforce row limits (`LIMIT`) and query timeouts.
+
 ---
 
 ## 4.0 ⚖️ Advantages, Limitations & Architecture Trade-offs
@@ -166,6 +181,28 @@ $$\text{Healing Success Rate} = \frac{|\text{Queries Successfully Corrected on R
 
 # Running the Capstone Agent
 ```bash
-cd 11-capstone-projects/02-nl-to-sql-analyst
+cd 10-capstone-projects/02-nl-to-sql-analyst
 python agent.py
 ```
+
+**Expected Output:**
+```text
+--- Turn 1: Executing SQL Query ---
+Generated SQL: SELECT category, SUM(total_amt) FROM orders WHERE status = 'COMPLETED' GROUP BY category;
+  [Database Error]: no such column: total_amt
+  [Healing Agent] Correcting query schema reference: 'total_amt' -> 'amount'...
+
+--- Turn 2: Executing SQL Query ---
+Generated SQL: SELECT category, SUM(amount) AS total_revenue FROM orders WHERE status = 'COMPLETED' GROUP BY category;
+  [Query Successful] Retrieved ... aggregate records.
+```
+
+---
+
+## 8.0 Project Files, Related Topics & Further Reading
+- [`agent.py`](./agent.py) — `LangChainSQLAnalyst` self-healing execution loop
+- [`db.py`](./db.py) — SQLite initialization, seed data, and guarded `execute_query()` helper
+- Previous Capstone: [Capstone 01 — RAG Knowledge Assistant](../01-rag-knowledge-assistant/README.md)
+- Next Capstone: [Capstone 03 — MCP Research Agent](../03-mcp-research-agent/README.md)
+- Related Guide: [LangGraph Companion Guide](../../_langgraph_for_separate_repo/README.md)
+- Full Handbook Index: [Root README](../../README.md)

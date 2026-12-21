@@ -2,6 +2,15 @@
 
 > **Comprehensive Guide** covering fundamentals, architecture, custom tool creation, tool calling, structured outputs, error handling, real-world projects, interview preparation, and quick revision.
 
+> [!NOTE]
+> **Part of [Module 07: Tools & Agents](../README.md)**
+>
+> **Prerequisites:** Python 3.10+, [Module 01 — Foundations](../../01-foundations/README.md), and [Module 02 — Prompts & Structured Output](../../02-prompts-and-structured-output/README.md).
+>
+> **Learning Objectives:** Build custom tools via `@tool`, `StructuredTool`, and `BaseTool`, hide runtime secrets using `InjectedToolArg`, separate LLM-visible summaries from artifacts, and handle tool errors safely.
+>
+> **Package Note:** For Tavily web search, prefer the standalone `langchain-tavily` package (`TavilySearch`) over the legacy `TavilySearchResults` in `langchain_community`.
+
 ---
 
 ## 📑 Table of Contents
@@ -453,3 +462,12 @@ flowchart LR
     D --> E[5. Async & Parallel Tool Calls]
     E --> F[6. LangGraph Agents & HITL]
 ```
+
+---
+
+## Companion Notebook, Related Topics & Further Reading
+- Notebook: [`tools_in_langchain.ipynb`](./tools_in_langchain.ipynb)
+- Companion Guide: [Tool Calling in LangChain](../Tool%20Calling%20in%20LangChain/README.md)
+- Parent Module: [Module 07 — Tools & Agents](../README.md)
+- Full Handbook Index: [Root README](../../README.md)
+- Official Docs: [LangChain Tools](https://docs.langchain.com/oss/python/langchain/tools)

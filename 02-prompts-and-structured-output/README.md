@@ -1,37 +1,51 @@
 # 📚 Module 02: Prompts and Structured Output in LangChain
 
-> A comprehensive, production-grade guide to prompt engineering, dynamic few-shot selection, and schema-enforced structured data extraction using Pydantic v2 and typed model interfaces in LangChain v1.0.
+> A comprehensive, production-grade guide to prompt engineering, dynamic few-shot selection, output parsers, and schema-enforced structured data extraction using Pydantic v2 and typed model interfaces in LangChain v1.0.
+
+> [!NOTE]
+> **Overview** — Learn how to build injection-resistant prompt templates, select relevant few-shot examples dynamically, enforce strict Pydantic v2 / `TypedDict` schemas via `.with_structured_output()`, and parse model responses reliably with LCEL Output Parsers.
+>
+> **Learning Objectives**
+> - Compose multi-turn prompts with `ChatPromptTemplate`, `MessagesPlaceholder`, and partial variables.
+> - Manage token budgets for few-shot examples with semantic and length-based selectors.
+> - Enforce validated structured outputs using `.with_structured_output()` (Pydantic v2, `TypedDict`, JSON Schema).
+> - Choose accurately between native structured outputs and classic `OutputParser` classes (`StrOutputParser`, `JsonOutputParser`, `PydanticOutputParser`).
+>
+> **Prerequisites**
+> - Completed [Module 01 — Foundations](../01-foundations/README.md).
+> - Basic familiarity with Python type hints, `TypedDict`, and Pydantic v2 `BaseModel`.
 
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Core Architecture & Fundamentals](#10-️-core-architecture--fundamentals)
+- [1.0 Core Architecture & Fundamentals](#10--core-architecture--fundamentals)
   - [1.1 Modern Prompt Composition: Beyond String Formatting](#11-modern-prompt-composition-beyond-string-formatting)
   - [1.2 The Evolution of Structured Outputs: Regex vs. Function Calling](#12-the-evolution-of-structured-outputs-regex-vs-function-calling)
   - [1.3 Core Primitives & Terminology](#13-core-primitives--terminology)
-- [2.0 🎯 Prompt Templates & Dynamic Injection](#20--prompt-templates--dynamic-injection)
+- [2.0 Prompt Templates & Dynamic Injection](#20--prompt-templates--dynamic-injection)
   - [2.1 `ChatPromptTemplate` Multi-Turn Role Structuring](#21-chatprompttemplate-multi-turn-role-structuring)
   - [2.2 Dynamic History Injection with `MessagesPlaceholder`](#22-dynamic-history-injection-with-messagesplaceholder)
   - [2.3 Partial Variables & Template Formatting](#23-partial-variables--template-formatting)
-- [3.0 💡 Few-Shot Prompting with Semantic Example Selection](#30--few-shot-prompting-with-semantic-example-selection)
+- [3.0 Few-Shot Prompting with Semantic Example Selection](#30--few-shot-prompting-with-semantic-example-selection)
   - [3.1 The Value of Exemplar Conditioning](#31-the-value-of-exemplar-conditioning)
   - [3.2 Dynamic Retrieval with `SemanticSimilarityExampleSelector`](#32-dynamic-retrieval-with-semanticsimilarityexampleselector)
   - [3.3 Token Budget Management for Few-Shot Prompts](#33-token-budget-management-for-few-shot-prompts)
-- [4.0 🛡️ Native Structured Outputs (`.with_structured_output`)](#40-️-native-structured-outputs-with_structured_output)
+- [4.0 Native Structured Outputs (`.with_structured_output`)](#40--native-structured-outputs-with_structured_output)
   - [4.1 Pydantic v2 Schema Modeling & Field Validation](#41-pydantic-v2-schema-modeling--field-validation)
   - [4.2 TypedDict Lightweight Alternatives](#42-typeddict-lightweight-alternatives)
   - [4.3 Provider Modes: Function Calling vs. JSON Mode](#43-provider-modes-function-calling-vs-json-mode)
-- [5.0 🧩 Classical & LCEL Output Parsers](#50--classical--lcel-output-parsers)
-  - [5.1 StrOutputParser & CommaSeparatedListOutputParser](#51-stroutputparser--commaseparatedlistoutputparser)
-  - [5.2 JsonOutputParser & PydanticOutputParser](#52-jsonoutputparser--pydanticoutputparser)
+- [5.0 Classical & LCEL Output Parsers](#50--classical--lcel-output-parsers)
+  - [5.1 `StrOutputParser` & `CommaSeparatedListOutputParser`](#51-stroutputparser--commaseparatedlistoutputparser)
+  - [5.2 `JsonOutputParser` & `PydanticOutputParser`](#52-jsonoutputparser--pydanticoutputparser)
   - [5.3 Format Instructions Injection](#53-format-instructions-injection)
-- [5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#50-️-advantages-limitations--architecture-trade-offs)
-- [6.0 🏢 Real-World Production Patterns](#60--real-world-production-patterns)
-- [7.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
-- [8.0 💼 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
-- [9.0 🛠️ Practical Hands-On Implementation Guide](#90-️-practical-hands-on-implementation-guide)
-- [10.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [6.0 Advantages, Limitations & Architecture Trade-offs](#60-advantages-limitations--architecture-trade-offs)
+- [7.0 Real-World Production Patterns](#70-real-world-production-patterns)
+- [8.0 Common Pitfalls & Anti-Patterns (And How to Fix Them)](#80-common-pitfalls--anti-patterns-and-how-to-fix-them)
+- [9.0 Technical Interview Preparation: Questions & Scenarios](#90-technical-interview-preparation-questions--scenarios)
+- [10.0 Practical Hands-On Implementation Guide](#100-practical-hands-on-implementation-guide)
+- [11.0 Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#110-quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [12.0 Companion Files, Related Topics & Further Reading](#120-companion-files-related-topics--further-reading)
 
 ---
 
@@ -209,6 +223,33 @@ examples = [
 # )
 ```
 
+### 3.3 Token Budget Management for Few-Shot Prompts
+
+Including too many exemplars increases input token cost and latency, and can overflow context windows. Two built-in strategies keep few-shot prompts compact:
+
+1. **`LengthBasedExampleSelector`**: Dynamically trims the number of included examples once the formatted prompt approaches `max_length`.
+2. **`MaxMarginalRelevanceExampleSelector`**: Balances semantic similarity with diversity across examples so you do not waste tokens on near-duplicate demonstrations.
+
+```python
+from langchain_core.example_selectors import LengthBasedExampleSelector
+from langchain_core.prompts import FewShotPromptTemplate, PromptTemplate
+
+example_prompt = PromptTemplate.from_template("Input: {input}\nOutput: {output}")
+selector = LengthBasedExampleSelector(
+    examples=examples,
+    example_prompt=example_prompt,
+    max_length=120,  # Approximate word/length cap for examples
+)
+
+dynamic_prompt = FewShotPromptTemplate(
+    example_selector=selector,
+    example_prompt=example_prompt,
+    prefix="Translate requests to SQL:",
+    suffix="Input: {query}\nOutput:",
+    input_variables=["query"],
+)
+```
+
 ---
 
 ## 4.0 🛡️ Native Structured Outputs (`.with_structured_output`)
@@ -270,7 +311,56 @@ class UserProfile(TypedDict):
 
 ---
 
-## 5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs
+## 5.0 🧩 Classical & LCEL Output Parsers
+
+When working with open-weights models that lack native tool-calling/JSON-schema decoding, or when you simply need to convert an `AIMessage` into plain text or lists inside an LCEL chain, use **Output Parsers** from `langchain_core.output_parsers`.
+
+### 5.1 `StrOutputParser` & `CommaSeparatedListOutputParser`
+
+```python
+from langchain_core.output_parsers import StrOutputParser, CommaSeparatedListOutputParser
+
+str_parser = StrOutputParser()
+# Extracts AIMessage.content as a plain Python str (supports streaming token-by-token)
+
+list_parser = CommaSeparatedListOutputParser()
+# Parses "redis, postgres, kafka" -> ["redis", "postgres", "kafka"]
+```
+
+### 5.2 `JsonOutputParser` & `PydanticOutputParser`
+
+```python
+from pydantic import BaseModel, Field
+from langchain_core.output_parsers import JsonOutputParser, PydanticOutputParser
+
+class ReleaseNote(BaseModel):
+    version: str = Field(description="Semantic version number")
+    highlights: list[str] = Field(description="Key feature bullets")
+
+json_parser = JsonOutputParser(pydantic_object=ReleaseNote)
+pydantic_parser = PydanticOutputParser(pydantic_object=ReleaseNote)
+```
+
+> **LangChain v1.0+ Note:** Legacy repairing/structured parsers (`OutputFixingParser`, `RetryOutputParser`, `StructuredOutputParser`) moved to **`langchain_classic.output_parsers`**. Prefer `model.with_structured_output(Schema)` whenever the provider supports it.
+
+### 5.3 Format Instructions Injection
+
+Output parsers expose `.get_format_instructions()`, which generates prompt guidance that you inject via `.partial()`:
+
+```python
+from langchain_core.prompts import ChatPromptTemplate
+
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Extract structured data.\n{format_instructions}"),
+    ("human", "{text}"),
+]).partial(format_instructions=pydantic_parser.get_format_instructions())
+
+# chain = prompt | model | pydantic_parser
+```
+
+---
+
+## 6.0 Advantages, Limitations & Architecture Trade-offs
 
 | Dimension | Advantages & Strengths | Limitations & Bottlenecks | Recommended Engineering Mitigation |
 | :--- | :--- | :--- | :--- |
@@ -280,7 +370,7 @@ class UserProfile(TypedDict):
 
 ---
 
-## 6.0 🏢 Real-World Production Patterns
+## 7.0 Real-World Production Patterns
 
 ### Pattern: Automated Incident Report Extraction
 Raw system logs are processed through a structured pipeline that extracts severity, affected infrastructure, and mitigation playbooks for automated alert creation in PagerDuty or Jira:
@@ -296,7 +386,7 @@ flowchart LR
 
 ---
 
-## 7.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)
+## 8.0 Common Pitfalls & Anti-Patterns (And How to Fix Them)
 
 ### Anti-Pattern 1: Underspecified Schema Descriptions
 - **Mistake**: Defining Pydantic models with bare types:
@@ -320,7 +410,7 @@ flowchart LR
 
 ---
 
-## 8.0 💼 Technical Interview Preparation: Questions & Scenarios
+## 9.0 Technical Interview Preparation: Questions & Scenarios
 
 ### Q1: How does `.with_structured_output()` guarantee schema compliance under the hood?
 > **Answer**: It leverages provider-native function calling or JSON Schema constraints (such as OpenAI's Structured Outputs with grammar-guided decoding). Rather than relying on post-generation string extraction, the model's token sampling probabilities are masked at decoding time to ensure that generated tokens can only form valid JSON compliant with the specified JSON Schema.
@@ -330,7 +420,7 @@ flowchart LR
 
 ---
 
-## 9.0 🛠️ Practical Hands-On Implementation Guide
+## 10.0 Practical Hands-On Implementation Guide
 
 ```python
 """
@@ -369,9 +459,9 @@ structured_chain = review_prompt | model.with_structured_output(ArchitectureRevi
 
 ---
 
-## 10.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap
+## 11.0 Quick Revision, Mathematical Formulations, CLI Commands & Roadmap
 
-### 10.1 Mathematical Formulations in Prompt Engineering
+### 11.1 Mathematical Formulations in Prompt Engineering
 
 # Semantic Similarity in Exemplar Selection (Cosine Metric)
 $$\text{Sim}(q, e) = \frac{E(q) \cdot E(e)}{\|E(q)\|_2 \|E(e)\|_2}$$
@@ -381,7 +471,7 @@ $$T_{\text{total\_prompt}} = T_{\text{system}} + \sum_{i=1}^K T_{\text{exemplar}
 
 ---
 
-### 10.2 Core Method & Import Reference
+### 11.2 Core Method & Import Reference
 
 | Primitive | Python Import Path | Primary Operational Method |
 | :--- | :--- | :--- |
@@ -392,7 +482,7 @@ $$T_{\text{total\_prompt}} = T_{\text{system}} + \sum_{i=1}^K T_{\text{exemplar}
 
 ---
 
-### 10.3 Essential CLI Setup Commands
+### 11.3 Essential CLI Setup Commands
 
 ```bash
 pip install langchain langchain-core pydantic langchain-openai
@@ -400,7 +490,7 @@ pip install langchain langchain-core pydantic langchain-openai
 
 ---
 
-### 10.4 Prompts & Structured Outputs Learning Roadmap
+### 11.4 Prompts & Structured Outputs Learning Roadmap
 
 ```mermaid
 flowchart LR
@@ -410,3 +500,38 @@ flowchart LR
     D --> E["5. Pydantic v2 Schema Enforcement"]
     E --> F["Next: Module 03 LCEL & Runnables"]
 ```
+
+---
+
+## 12.0 Companion Files, Related Topics & Further Reading
+
+### Module 02 Runnable Scripts
+
+| File | Description |
+| :--- | :--- |
+| [`01_prompt_templates.py`](./01_prompt_templates.py) | `ChatPromptTemplate`, `MessagesPlaceholder`, and dynamic variables |
+| [`02_few_shot_prompting.py`](./02_few_shot_prompting.py) | Dynamic few-shot example conditioning |
+| [`03_structured_outputs.py`](./03_structured_outputs.py) | Pydantic v2 & `TypedDict` via `.with_structured_output()` |
+| [`04_output_parsers.py`](./04_output_parsers.py) | `StrOutputParser`, `JsonOutputParser`, and `PydanticOutputParser` |
+
+### Nested Practice Directories
+- **`Prompt_Example/`**: `prompt_template.py`, `chat_prompt_template.py`, `chatbot.py`, `message_placeholder.py`, `messages.py`, `prompt_generator.py`, `prompt_ui.py`, `temperature.py`.
+- **`Output Parsers in LangChain/`**: `stroutputparser.py`, `stroutputparser1.py`, `jsonoutputparser.py`, `pydanticoutputparser.py`, `structuredoutputparser.py` *(legacy reference)*.
+- **`Structured Output in LangChain/`**: `pydantic_demo.py`, `typeddict_demo.py`, `with_structured_output_pydantic.py`, `with_structured_output_typeddict.py`, `with_structured_output_json.py`, `with_structured_output_llama.py`.
+
+**Expected Output (`.with_structured_output(ArchitectureReview)`):**
+```text
+decision='NEEDS_REVISION'
+risk_factors=['Distributed transaction latency', 'Network partitioning risk']
+estimated_complexity_score=9
+```
+
+### Related Topics
+- Previous: [Module 01 — Foundations](../01-foundations/README.md)
+- Next: [Module 03 — LCEL & Runnables](../03-lcel-and-runnables/README.md)
+- Full Handbook Index: [Root README](../README.md)
+
+### Further Reading
+- [LangChain Official Documentation](https://docs.langchain.com/)
+- [LangChain Structured Output Guide](https://docs.langchain.com/oss/python/langchain/structured-output)
+- [Pydantic v2 Documentation](https://docs.pydantic.dev/latest/)

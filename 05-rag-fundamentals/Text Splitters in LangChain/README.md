@@ -2,6 +2,13 @@
 
 > **📚 Comprehensive Learning Resource** — Master chunking strategies, document splitting architectures, code examples, mathematical formulations, and production best practices for Retrieval-Augmented Generation (RAG) and LLM applications.
 
+> [!NOTE]
+> **Part of [Module 05: RAG Fundamentals](../README.md)**
+>
+> **Prerequisites:** [Document Loaders in LangChain](../Document%20Loaders%20in%20LangChain/README.md) and Python 3.10+.
+>
+> **Learning Objectives:** Understand why chunk size and overlap govern retrieval precision, choose between recursive/token/header/language/semantic splitters, and build multi-format RAG chunkers.
+
 ---
 
 ## 📑 Table of Contents
@@ -115,7 +122,7 @@ Uses `RecursiveCharacterTextSplitter.from_language(Language.PYTHON)` (supports P
 Splits documents according to structural markup headers (`#`, `##`, `<h1>`, `<h2>`) and automatically injects header hierarchy into each chunk's `metadata`.
 
 ### 4.6 `SemanticChunker` (Experimental)
-Splits text by measuring embedding cosine similarity between consecutive sentences. When semantic distance exceeds a percentile threshold, a new chunk is started.
+Splits text by measuring embedding cosine similarity between consecutive sentences (available in **`langchain_experimental.text_splitter`**). When semantic distance exceeds a percentile threshold, a new chunk is started.
 
 ---
 
@@ -386,3 +393,17 @@ For a detailed, hands-on implementation of **Retrieval-Augmented Generation (RAG
 
 * **📦 Repository:** [RAG-Engineering by swapnil3104](https://github.com/swapnil3104/RAG-Engineering.git)
 * **🔗 Direct Link:** `https://github.com/swapnil3104/RAG-Engineering.git`
+
+### Companion Scripts in This Directory
+- [`length_based.py`](./length_based.py) — character-length chunking over `dl-curriculum.pdf`
+- [`text_structure_based.py`](./text_structure_based.py) — `RecursiveCharacterTextSplitter`
+- [`markdown_splitting.py`](./markdown_splitting.py) — Markdown structure-aware splitting
+- [`python_code_splitting.py`](./python_code_splitting.py) — `Language.PYTHON` code splitting
+- [`semantic_meaning_based.py`](./semantic_meaning_based.py) — embedding-based `SemanticChunker`
+
+### Related Topics
+- Previous: [Document Loaders in LangChain](../Document%20Loaders%20in%20LangChain/README.md)
+- Next: [Vector Stores in LangChain](../Vector%20Stores%20in%20LangChain/README.md)
+- Parent Module: [Module 05 — RAG Fundamentals](../README.md)
+- Full Handbook Index: [Root README](../../README.md)
+- Official Docs: [LangChain Text Splitters](https://docs.langchain.com/)

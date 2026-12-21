@@ -1,33 +1,48 @@
 # 📚 Module 04: Memory & Persistence in LangChain
 
-> A comprehensive, production-grade guide to managing stateful conversational applications in pure LangChain: `RunnableWithMessageHistory`, multi-tenant session isolation, token budget trimming, and rolling summarization architectures.
+> A comprehensive, production-grade guide to managing stateful conversational applications: pure LangChain `RunnableWithMessageHistory` + `InMemoryChatMessageHistory`, LangGraph checkpointers (`MemorySaver`, `SqliteSaver`, `PostgresSaver`), multi-tenant session isolation, token budget trimming, and rolling summarization architectures.
+
+> [!NOTE]
+> **Overview** — Because LLMs are stateless, real-world conversational applications must explicitly store, isolate, trim, and summarize message history. This module covers **both** approaches used in the LangChain ecosystem:
+> 1. **Pure LangChain LCEL**: `RunnableWithMessageHistory` + `InMemoryChatMessageHistory` (used in [`01_thread_persistence.py`](./01_thread_persistence.py)).
+> 2. **LangGraph Checkpointers**: `MemorySaver`, `SqliteSaver`, `PostgresSaver` keyed by `thread_id` (recommended for agents and cyclic workflows).
+>
+> **Learning Objectives**
+> - Isolate conversations across multiple users using `session_id` / `thread_id`.
+> - Wrap LCEL chains with `RunnableWithMessageHistory` and `InMemoryChatMessageHistory`.
+> - Persist stateful graph conversations with LangGraph checkpointers.
+> - Bound token cost with `trim_messages()` and rolling summarization buffers.
+>
+> **Prerequisites**
+> - Completed [Module 02 — Prompts & Structured Output](../02-prompts-and-structured-output/README.md) (`MessagesPlaceholder`) and [Module 03 — LCEL & Runnables](../03-lcel-and-runnables/README.md).
 
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Core Architecture & Fundamentals](#10-️-core-architecture--fundamentals)
+- [1.0 Core Architecture & Fundamentals](#10--core-architecture--fundamentals)
   - [1.1 The Stateless Nature of LLMs](#11-the-stateless-nature-of-llms)
-  - [1.2 Legacy Memory Buffers vs. Modern LCEL `RunnableWithMessageHistory`](#12-legacy-memory-buffers-vs-modern-lcel-runnablewithmessagehistory)
+  - [1.2 Legacy Memory Buffers vs. Modern Persistence (LCEL & LangGraph)](#12-legacy-memory-buffers-vs-modern-persistence-lcel--langgraph)
   - [1.3 Core Primitives & Terminology](#13-core-primitives--terminology)
-- [2.0 💾 Session Persistence with `RunnableWithMessageHistory`](#20--session-persistence-with-runnablewithmessagehistory)
-  - [2.1 Multi-Tenant Thread Isolation (`session_id`)](#21-multi-tenant-thread-isolation-session_id)
-  - [2.2 In-Memory History with `InMemoryChatMessageHistory`](#22-in-memory-history-with-inmemorychatmessagehistory)
-  - [2.3 Production Storage Backends (Redis & Postgres)](#23-production-storage-backends-redis--postgres)
-- [3.0 ✂️ Context Window Management & Token Trimming](#30-️-context-window-management--token-trimming)
+- [2.0 Session & Thread Persistence](#20-session--thread-persistence)
+  - [2.1 Pure LangChain: `RunnableWithMessageHistory` & `InMemoryChatMessageHistory`](#21-pure-langchain-runnablewithmessagehistory--inmemorychatmessagehistory)
+  - [2.2 Multi-Tenant Thread Isolation (`thread_id`) & LangGraph `MemorySaver`](#22-multi-tenant-thread-isolation-thread_id--langgraph-memorysaver)
+  - [2.3 Production Storage Backends (SQLite, Redis & Postgres)](#23-production-storage-backends-sqlite-redis--postgres)
+- [3.0 Context Window Management & Token Trimming](#30--context-window-management--token-trimming)
   - [3.1 Token Consumption Dynamics](#31-token-consumption-dynamics)
   - [3.2 Deterministic Trimming with `trim_messages`](#32-deterministic-trimming-with-trim_messages)
   - [3.3 Trimming Strategies: First vs. Last & System Message Retention](#33-trimming-strategies-first-vs-last--system-message-retention)
-- [4.0 📝 Rolling Conversational Summarization](#40--rolling-conversational-summarization)
+- [4.0 Rolling Conversational Summarization](#40--rolling-conversational-summarization)
   - [4.1 Compressing Historical Dialogues](#41-compressing-historical-dialogues)
   - [4.2 Two-Tier Memory Architectures](#42-two-tier-memory-architectures)
   - [4.3 Combining Summary State with Active Message Buffers](#43-combining-summary-state-with-active-message-buffers)
-- [5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#50-️-advantages-limitations--architecture-trade-offs)
-- [6.0 🏢 Real-World Production Patterns](#60--real-world-production-patterns)
-- [7.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
-- [8.0 💼 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
-- [9.0 🛠️ Practical Hands-On Implementation Guide](#90-️-practical-hands-on-implementation-guide)
-- [10.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [5.0 Advantages, Limitations & Architecture Trade-offs](#50--advantages-limitations--architecture-trade-offs)
+- [6.0 Real-World Production Patterns](#60--real-world-production-patterns)
+- [7.0 Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70--common-pitfalls--anti-patterns-and-how-to-fix-them)
+- [8.0 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
+- [9.0 Practical Hands-On Implementation Guide](#90--practical-hands-on-implementation-guide)
+- [10.0 Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [11.0 Companion Files, Related Topics & Further Reading](#110-companion-files-related-topics--further-reading)
 
 ---
 
@@ -56,21 +71,22 @@ sequenceDiagram
 
 ---
 
-### 1.2 Legacy Memory Buffers vs. LangGraph Checkpointers
+### 1.2 Legacy Memory Buffers vs. Modern Persistence (LCEL & LangGraph)
 
-In legacy LangChain (0.x), conversational memory relied on in-memory classes like `ConversationBufferMemory` and `ConversationSummaryBufferMemory`. These suffered from:
+In legacy LangChain (0.x), conversational memory relied on in-memory classes like `ConversationBufferMemory` and `ConversationSummaryBufferMemory` (now deprecated / moved to `langchain-classic`). These suffered from:
 - Inability to persist state across server restarts without custom serialization.
 - Race conditions when multiple client instances handled turns concurrently.
 - No native support for branching conversations or human-in-the-loop state rollbacks.
 
-Modern LangChain and LangGraph replace these with **Checkpointers**:
+Modern LangChain provides two clean approaches depending on your architecture:
 
-| Feature | Legacy Memory (0.x) | Modern LangGraph Checkpointers |
-| :--- | :--- | :--- |
-| **Persistence Target** | Local in-memory dictionaries | Enterprise DBs (SQLite, Postgres, Redis) |
-| **Isolation Unit** | Global chain instance | Explicit session key (`thread_id`) |
-| **Time-Travel Debugging** | Unsupported | Native (rewind and resume from any step) |
-| **State Inspection** | Opaque internal strings | Structured snapshots of typed state |
+| Feature | Legacy Memory (0.x) | Pure LCEL (`RunnableWithMessageHistory`) | LangGraph Checkpointers |
+| :--- | :--- | :--- | :--- |
+| **Best For** | Deprecated | Simple linear LCEL chat chains | Tool-calling agents (`create_agent`) & cyclic graphs |
+| **Persistence Target** | Local in-memory dicts | `InMemoryChatMessageHistory`, Redis, Postgres | SQLite, Postgres, Redis, `MemorySaver` |
+| **Isolation Unit** | Global chain instance | Explicit `session_id` key | Explicit `thread_id` key |
+| **Time-Travel Debugging** | Unsupported | Unsupported | Native (rewind and resume from any step) |
+| **State Inspection** | Opaque internal strings | Message list per session | Structured snapshots of typed state |
 
 ---
 
@@ -83,11 +99,51 @@ Modern LangChain and LangGraph replace these with **Checkpointers**:
 
 ---
 
-## 2.0 💾 Thread Persistence with Checkpointers
+## 2.0 Session & Thread Persistence
 
-### 2.1 Multi-Tenant Thread Isolation (`thread_id`)
+### 2.1 Pure LangChain: `RunnableWithMessageHistory` & `InMemoryChatMessageHistory`
 
-Every invocation configuration accepts a `configurable` dictionary containing a `thread_id`. State operations are isolated to that specific identifier:
+For standard LCEL chains (matching [`01_thread_persistence.py`](./01_thread_persistence.py)), wrap your chain with `RunnableWithMessageHistory` and supply a factory returning a `BaseChatMessageHistory` per `session_id`:
+
+```python
+from typing import Dict
+from langchain_core.chat_history import BaseChatMessageHistory, InMemoryChatMessageHistory
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables.history import RunnableWithMessageHistory
+from langchain.chat_models import init_chat_model
+
+SESSION_STORE: Dict[str, InMemoryChatMessageHistory] = {}
+
+def get_session_history(session_id: str) -> BaseChatMessageHistory:
+    if session_id not in SESSION_STORE:
+        SESSION_STORE[session_id] = InMemoryChatMessageHistory()
+    return SESSION_STORE[session_id]
+
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "You are an enterprise systems engineer."),
+    MessagesPlaceholder(variable_name="history"),
+    ("human", "{input}"),
+])
+
+chain = prompt | init_chat_model("openai:gpt-4o-mini") | StrOutputParser()
+conversational_chain = RunnableWithMessageHistory(
+    chain,
+    get_session_history,
+    input_messages_key="input",
+    history_messages_key="history",
+)
+
+# Isolated per-user sessions
+cfg_alice = {"configurable": {"session_id": "user_alice_42"}}
+cfg_bob = {"configurable": {"session_id": "user_bob_99"}}
+```
+
+---
+
+### 2.2 Multi-Tenant Thread Isolation (`thread_id`) & LangGraph `MemorySaver`
+
+For agents (`create_agent`) and multi-step LangGraph workflows, pass a checkpointer and configure a unique `thread_id`:
 
 ```python
 from langgraph.checkpoint.memory import MemorySaver
@@ -99,10 +155,6 @@ config_alpha = {"configurable": {"thread_id": "user-alpha-session"}}
 # Graph execution for User Beta (completely isolated memory space)
 config_beta = {"configurable": {"thread_id": "user-beta-session"}}
 ```
-
----
-
-### 2.2 In-Memory Checkpointing with `MemorySaver`
 
 ```python
 from typing import Annotated
@@ -139,7 +191,7 @@ response = app.invoke({"messages": [HumanMessage(content="What is my favorite la
 
 ---
 
-### 2.3 Production Storage Checkpointers (`SqliteSaver` & `PostgresSaver`)
+### 2.3 Production Storage Backends (SQLite, Redis & Postgres)
 
 For production deployments, state snapshots must persist across process restarts:
 
@@ -246,6 +298,25 @@ def generate_conversation_summary(existing_summary: str, old_messages: list) -> 
     summary_response = model.invoke(prompt)
     return summary_response.content
 ```
+
+---
+
+### 4.3 Combining Summary State with Active Message Buffers
+
+In practice, keep a rolling `summary` string alongside the most recent $K$ raw messages (e.g., last 4–6 turns). When history exceeds a threshold, compress older messages into `summary` and inject it as a `SystemMessage` before the active buffer:
+
+```python
+from langchain_core.messages import SystemMessage
+
+def build_context_window(summary: str, recent_messages: list, keep_last: int = 4) -> list:
+    context = []
+    if summary:
+        context.append(SystemMessage(content=f"Conversation summary so far:\n{summary}"))
+    context.extend(recent_messages[-keep_last:])
+    return context
+```
+
+This bounds token usage while preserving both early key facts (like user preferences or incident IDs) and exact recent phrasing.
 
 ---
 
@@ -383,9 +454,43 @@ pip install langgraph langchain langchain-core langchain-openai
 
 ```mermaid
 flowchart LR
-    A["1. Stateless Model Constraints"] --> B["2. LangGraph thread_id Isolation"]
-    B --> C["3. MemorySaver & Sqlite Checkpointing"]
+    A["1. Stateless Model Constraints"] --> B["2. RunnableWithMessageHistory & session_id"]
+    B --> C["3. LangGraph thread_id Checkpointers"]
     C --> D["4. Context Trimming (trim_messages)"]
     D --> E["5. Rolling Summarization Architecture"]
     E --> F["Next: Module 05 RAG Fundamentals"]
 ```
+
+---
+
+## 11.0 Companion Files, Related Topics & Further Reading
+
+### Module 04 Runnable Scripts
+
+| File | Description |
+| :--- | :--- |
+| [`01_thread_persistence.py`](./01_thread_persistence.py) | Pure LangChain multi-tenant session isolation with `RunnableWithMessageHistory` and `InMemoryChatMessageHistory` |
+| [`02_message_trimming.py`](./02_message_trimming.py) | Bounding prompt context size with `trim_messages()` |
+| [`03_summarization_memory.py`](./03_summarization_memory.py) | Condensing long multi-turn conversations via rolling summarization |
+
+**Expected Output (`01_thread_persistence.py`, Mock Mode):**
+```text
+--- Thread 1: Session 'user_alice_42' ---
+Alice asked: 'What region is my database in?'
+Model replied: 'Your primary database cluster is located in us-east-1.'
+Alice Total Message Turns: 4
+
+--- Thread 2: Session 'user_bob_99' (Tenant Isolation) ---
+Bob asked: 'What region is my database in?'
+Model replied: 'I don't have any record of your database region yet. Could you please specify it?'
+```
+
+### Related Topics
+- Previous: [Module 03 — LCEL & Runnables](../03-lcel-and-runnables/README.md)
+- Next: [Module 05 — RAG Fundamentals](../05-rag-fundamentals/README.md)
+- LangGraph Persistence: [LangGraph Companion Guide](../_langgraph_for_separate_repo/README.md)
+- Full Handbook Index: [Root README](../README.md)
+
+### Further Reading
+- [LangChain Short-Term Memory Docs](https://docs.langchain.com/oss/python/langchain/short-term-memory)
+- [LangGraph Persistence & Checkpointers](https://docs.langchain.com/oss/python/langgraph/persistence)

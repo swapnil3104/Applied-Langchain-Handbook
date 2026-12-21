@@ -2,6 +2,13 @@
 
 > **Overview:** Tool Calling (formerly known as Function Calling) enables Large Language Models (LLMs) to interact with external APIs, databases, local functions, and real-time data sources. Instead of merely generating text, LLMs output structured arguments to invoke tools, bridging the gap between **reasoning** and **action**.
 
+> [!NOTE]
+> **Part of [Module 07: Tools & Agents](../README.md)**
+>
+> **Prerequisites:** Python 3.10+, [Tools in LangChain](../Tools%20in%20LangChain/README.md), and [Module 01 — Foundations](../../01-foundations/README.md).
+>
+> **Learning Objectives:** Bind tool schemas with `bind_tools()`, control invocation via `tool_choice`, execute parallel tool calls with matching `tool_call_id`s, stream tool call chunks, and distinguish tool calling from full agent loops.
+
 ---
 
 ## 📑 Table of Contents
@@ -392,3 +399,13 @@ flowchart LR
     C --> D[4. Parallel Calling & Error Handling]
     D --> E[5. LangGraph Prebuilt ToolNode & Agents]
 ```
+
+---
+
+## Companion Notebook, Related Topics & Further Reading
+- Notebook: [`tool_calling_in_langchain.ipynb`](./tool_calling_in_langchain.ipynb)
+- Companion Guide: [Tools in LangChain](../Tools%20in%20LangChain/README.md)
+- Parent Module: [Module 07 — Tools & Agents](../README.md)
+- Next Module: [Module 08 — MCP & Middleware](../../08-mcp-and-middleware/README.md)
+- Full Handbook Index: [Root README](../../README.md)
+- Official Docs: [LangChain Tools & Tool Calling](https://docs.langchain.com/oss/python/langchain/tools)

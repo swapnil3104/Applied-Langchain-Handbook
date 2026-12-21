@@ -2,26 +2,32 @@
 
 > A production-grade, citation-backed knowledge retrieval microservice integrating LangChain RAG pipelines with FastAPI, vector indexing, session tracking, and structured REST API endpoints.
 
+> [!NOTE]
+> **Prerequisites:** [Module 05 — RAG Fundamentals](../../05-rag-fundamentals/README.md), [Module 06 — Advanced RAG](../../06-advanced-rag/README.md), and familiarity with FastAPI + Pydantic v2.
+>
+> **Learning Objectives:** Expose a grounded RAG service behind validated REST endpoints, return deterministic source citations, and understand how to extend the service with SSE token streaming.
+
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Architecture & System Topology](#10-️-architecture--system-topology)
+- [1.0 Architecture & System Topology](#10--architecture--system-topology)
   - [1.1 Production RAG Microservice Design](#11-production-rag-microservice-design)
   - [1.2 Data Ingestion & Source Attribution Mechanics](#12-data-ingestion--source-attribution-mechanics)
   - [1.3 Core Primitives & Request/Response Contracts](#13-core-primitives--requestresponse-contracts)
-- [2.0 🔍 Retrieval Service & Citation Tracking](#20--retrieval-service--citation-tracking)
+- [2.0 Retrieval Service & Citation Tracking](#20--retrieval-service--citation-tracking)
   - [2.1 Vector Store Indexing with Metadata Schemas](#21-vector-store-indexing-with-metadata-schemas)
   - [2.2 Source Citation Extraction & Snippet Mapping](#22-source-citation-extraction--snippet-mapping)
   - [2.3 Multi-Turn Session Memory Tracking](#23-multi-turn-session-memory-tracking)
-- [3.0 🚀 FastAPI Service Layer & REST Integration](#30--fastapi-service-layer--rest-integration)
+- [3.0 FastAPI Service Layer & REST Integration](#30-fastapi-service-layer--rest-integration)
   - [3.1 Request Validation with Pydantic](#31-request-validation-with-pydantic)
   - [3.2 Health Check & Telemetry Endpoints](#32-health-check--telemetry-endpoints)
   - [3.3 Streaming Server-Sent Events (SSE) Extensions](#33-streaming-server-sent-events-sse-extensions)
-- [4.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#40-️-advantages-limitations--architecture-trade-offs)
-- [5.0 ⚠️ Common Pitfalls & Anti-Patterns](#50-️-common-pitfalls--anti-patterns)
-- [6.0 💼 Technical Interview Preparation: Questions & Scenarios](#60--technical-interview-preparation-questions--scenarios)
-- [7.0 ⚡ Quick Revision, Key Formulas & Setup Commands](#70--quick-revision-key-formulas--setup-commands)
+- [4.0 Advantages, Limitations & Architecture Trade-offs](#40--advantages-limitations--architecture-trade-offs)
+- [5.0 Common Pitfalls & Anti-Patterns](#50--common-pitfalls--anti-patterns)
+- [6.0 Technical Interview Preparation: Questions & Scenarios](#60--technical-interview-preparation-questions--scenarios)
+- [7.0 Quick Revision, Key Formulas & Setup Commands](#70--quick-revision-key-formulas--setup-commands)
+- [8.0 Project Files, Related Topics & Further Reading](#80-project-files-related-topics--further-reading)
 
 ---
 
@@ -118,9 +124,21 @@ citations = [
 
 ---
 
-## 3.0 🚀 FastAPI Service Layer & REST Integration
+### 2.3 Multi-Turn Session Memory Tracking
+
+Passing a `session_id` on every `QueryRequest` isolates conversation history per client session. In production, store session histories in Redis or PostgreSQL (see [Module 04 — Memory & Persistence](../../04-memory-and-persistence/README.md)) instead of in-memory dictionaries so multiple API workers share state safely.
+
+---
+
+## 3.0 FastAPI Service Layer & REST Integration
 
 The microservice exposes standard REST routes for health checks and query execution:
+
+### 3.1 Request Validation with Pydantic
+
+`QueryRequest` validates incoming JSON payloads automatically and returns HTTP `422` for malformed requests, while explicit empty-string checks return HTTP `400`.
+
+### 3.2 Health Check & Telemetry Endpoints
 
 ```python
 from fastapi import FastAPI, HTTPException
@@ -139,6 +157,10 @@ def query_knowledge_base(request: QueryRequest):
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
     return rag_service.answer_query(request.question, request.session_id)
 ```
+
+### 3.3 Streaming Server-Sent Events (SSE) Extensions
+
+To reduce Time To First Token (TTFT) for chat UIs, wrap your LCEL RAG chain's `.astream()` generator in FastAPI's `StreamingResponse(..., media_type="text/event-stream")` and yield chunks as `data: <chunk>\n\n` events, followed by a final JSON payload carrying verified citations.
 
 ---
 
@@ -173,6 +195,31 @@ $$\text{Citation Precision} = \frac{|\text{Retrieved Citations Actually Referenc
 
 # Running the Capstone Microservice
 ```bash
-cd 11-capstone-projects/01-rag-knowledge-assistant
+cd 10-capstone-projects/01-rag-knowledge-assistant
 python -m uvicorn main:app --reload --port 8000
 ```
+
+**Sample Request & Expected Response:**
+```bash
+curl -X POST http://127.0.0.1:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is LCEL?", "session_id": "demo-01"}'
+```
+```json
+{
+  "answer": "...",
+  "citations": [
+    {"source": "lcel_specification.md", "snippet": "LCEL provides declarative pipe composition..."}
+  ],
+  "session_id": "demo-01"
+}
+```
+
+---
+
+## 8.0 Project Files, Related Topics & Further Reading
+- [`main.py`](./main.py) — FastAPI application, Pydantic schemas, `/health`, and `/query` routes
+- [`rag_service.py`](./rag_service.py) — `KnowledgeRAGService` vector indexing and citation extraction
+- Next Capstone: [Capstone 02 — NL-to-SQL Analyst](../02-nl-to-sql-analyst/README.md)
+- Related Modules: [Module 05 — RAG Fundamentals](../../05-rag-fundamentals/README.md) • [Module 06 — Advanced RAG](../../06-advanced-rag/README.md)
+- Full Handbook Index: [Root README](../../README.md)

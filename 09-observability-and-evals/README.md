@@ -2,32 +2,46 @@
 
 > A comprehensive, production-grade guide to enterprise LLM observability and quality assurance: LangSmith distributed tracing, deterministic unit testing with `GenericFakeChatModel`, agent trajectory evaluations, and LLM-as-a-Judge benchmarking.
 
+> [!NOTE]
+> **Overview** — Non-deterministic LLM systems cannot rely on `print()` debugging alone. This module covers the three pillars of AI quality engineering: **Tracing** (LangSmith), **Deterministic Unit Testing** (`pytest` + mock models), and **Qualitative Evaluations** (RAG metrics, trajectory evals, LLM-as-a-Judge).
+>
+> **Learning Objectives**
+> - Enable automatic distributed tracing in LangSmith using `LANGSMITH_*` environment variables and `@traceable`.
+> - Write fast, zero-cost, deterministic CI/CD unit tests using `GenericFakeChatModel`.
+> - Measure RAG quality (Faithfulness, Answer Relevance, Context Precision) and agent trajectories.
+> - Build structured LLM-as-a-Judge evaluators with Pydantic schemas and mitigate judge biases.
+>
+> **Prerequisites**
+> - Completed [Module 01 — Foundations](../01-foundations/README.md) through [Module 07 — Tools & Agents](../07-tools-and-agents/README.md).
+> - Familiarity with `pytest`.
+
 ---
 
 ## 📑 Table of Contents
 
-- [1.0 🏗️ Core Architecture & Observability Foundations](#10-️-core-architecture--observability-foundations)
+- [1.0 Core Architecture & Observability Foundations](#10--core-architecture--observability-foundations)
   - [1.1 Why Observability is Non-Negotiable for Non-Deterministic Systems](#11-why-observability-is-non-negotiable-for-non-deterministic-systems)
   - [1.2 The Three Pillars: Tracing, Testing, Evaluation](#12-the-three-pillars-tracing-testing-evaluation)
   - [1.3 Core Primitives & Terminology](#13-core-primitives--terminology)
-- [2.0 🔭 Distributed Tracing with LangSmith](#20--distributed-tracing-with-langsmith)
+- [2.0 Distributed Tracing with LangSmith](#20--distributed-tracing-with-langsmith)
   - [2.1 Zero-Code Instrumentation via Environment Variables](#21-zero-code-instrumentation-via-environment-variables)
   - [2.2 Run Trees, Spans & Metadata Tagging](#22-run-trees-spans--metadata-tagging)
   - [2.3 Diagnosing Latency, Token Usage & Tool Failures](#23-diagnosing-latency-token-usage--tool-failures)
-- [3.0 🧪 Deterministic Unit Testing in CI/CD](#30--deterministic-unit-testing-in-cicd)
+- [3.0 Deterministic Unit Testing in CI/CD](#30--deterministic-unit-testing-in-cicd)
   - [3.1 Eliminating Flakiness & API Costs in Unit Tests](#31-eliminating-flakiness--api-costs-in-unit-tests)
   - [3.2 Mocking Model Outputs with `GenericFakeChatModel`](#32-mocking-model-outputs-with-genericfakechatmodel)
   - [3.3 Testing LCEL Pipelines & State Graph Transitions](#33-testing-lcel-pipelines--state-graph-transitions)
-- [4.0 📊 Evaluation Frameworks & LLM-as-a-Judge](#40--evaluation-frameworks--llm-as-a-judge)
+- [4.0 Evaluation Frameworks & LLM-as-a-Judge](#40-evaluation-frameworks--llm-as-a-judge)
   - [4.1 The Triad of RAG Metrics: Faithfulness, Relevance, Groundedness](#41-the-triad-of-rag-metrics-faithfulness-relevance-groundedness)
   - [4.2 Agent Trajectory Evaluation (Tool Selection & Efficiency)](#42-agent-trajectory-evaluation-tool-selection--efficiency)
   - [4.3 Designing Robust LLM-as-a-Judge Prompts & Rubrics](#43-designing-robust-llm-as-a-judge-prompts--rubrics)
-- [5.0 ⚖️ Advantages, Limitations & Architecture Trade-offs](#50-️-advantages-limitations--architecture-trade-offs)
-- [6.0 🏢 Real-World Production Patterns](#60--real-world-production-patterns)
-- [7.0 ⚠️ Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70-️-common-pitfalls--anti-patterns-and-how-to-fix-them)
-- [8.0 💼 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
-- [9.0 🛠️ Practical Hands-On Implementation Guide](#90-️-practical-hands-on-implementation-guide)
-- [10.0 ⚡ Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [5.0 Advantages, Limitations & Architecture Trade-offs](#50--advantages-limitations--architecture-trade-offs)
+- [6.0 Real-World Production Patterns](#60--real-world-production-patterns)
+- [7.0 Common Pitfalls & Anti-Patterns (And How to Fix Them)](#70--common-pitfalls--anti-patterns-and-how-to-fix-them)
+- [8.0 Technical Interview Preparation: Questions & Scenarios](#80--technical-interview-preparation-questions--scenarios)
+- [9.0 Practical Hands-On Implementation Guide](#90--practical-hands-on-implementation-guide)
+- [10.0 Quick Revision, Mathematical Formulations, CLI Commands & Roadmap](#100--quick-revision-mathematical-formulations-cli-commands--roadmap)
+- [11.0 Companion Files, Related Topics & Further Reading](#110-companion-files-related-topics--further-reading)
 
 ---
 
@@ -75,13 +89,16 @@ flowchart TD
 
 ### 2.1 Zero-Code Instrumentation via Environment Variables
 
-LangChain includes native telemetry hooks. Configuring three environment variables automatically streams execution traces to **LangSmith** without modifying code:
+LangChain includes native telemetry hooks. Configuring these environment variables automatically streams execution traces to **LangSmith** without modifying chain code (matching `.env.example` and [`01_langsmith_tracing.py`](./01_langsmith_tracing.py)):
 
 ```bash
-export LANGCHAIN_TRACING_V2="true"
-export LANGCHAIN_API_KEY="lsv2_pt_..."
-export LANGCHAIN_PROJECT="prod-customer-assistant"
+export LANGSMITH_TRACING="true"
+export LANGSMITH_ENDPOINT="https://api.smith.langchain.com"
+export LANGSMITH_API_KEY="lsv2_pt_..."
+export LANGSMITH_PROJECT="prod-customer-assistant"
 ```
+
+> **Legacy Variable Note:** Older tutorials use `LANGCHAIN_TRACING_V2` and `LANGCHAIN_API_KEY`. They remain recognized for backward compatibility, but `LANGSMITH_TRACING` and `LANGSMITH_API_KEY` are the current standard.
 
 ---
 
@@ -151,9 +168,16 @@ def test_pipeline_transformation():
     assert result == "DEPLOYMENT_VERIFIED"
 ```
 
+### 3.3 Testing LCEL Pipelines & State Graph Transitions
+
+Use `GenericFakeChatModel` (prefer `from langchain_core.language_models.fake_chat_models import GenericFakeChatModel`; legacy scripts may import it from `langchain_community.chat_models.generic`) to inject deterministic message sequences into both LCEL chains and multi-step graph nodes. Assert on:
+- Parsed output schemas and types (not fragile full-sentence equality).
+- Exact tool calls emitted (`ai_msg.tool_calls`).
+- State transitions and termination guards (e.g., `max_iterations` reached).
+
 ---
 
-## 4.0 📊 Evaluation Frameworks & LLM-as-a-Judge
+## 4.0 Evaluation Frameworks & LLM-as-a-Judge
 
 ### 4.1 The Triad of RAG Metrics: Faithfulness, Relevance, Groundedness
 
@@ -321,7 +345,7 @@ $$\text{Relevance} = \frac{1}{N} \sum_{i=1}^N \text{CosineSimilarity}(E(\text{Ge
 | Primitive | Python Import Path | Primary Operational Method |
 | :--- | :--- | :--- |
 | **GenericFakeChatModel** | `from langchain_core.language_models.fake_chat_models import GenericFakeChatModel` | `GenericFakeChatModel(messages=iter([...]))` |
-| **LangSmith Tracing** | Activated via environment variables | `LANGCHAIN_TRACING_V2="true"` |
+| **LangSmith Tracing** | Activated via environment variables | `LANGSMITH_TRACING="true"` |
 | **Judge Evals** | Composed with `.with_structured_output` | `eval_prompt \| judge_model.with_structured_output(Schema)` |
 
 ---
@@ -329,12 +353,13 @@ $$\text{Relevance} = \frac{1}{N} \sum_{i=1}^N \text{CosineSimilarity}(E(\text{Ge
 ### 10.3 Essential CLI Setup Commands
 
 ```bash
-# LangSmith Tracing Environment Variables
-export LANGCHAIN_TRACING_V2="true"
-export LANGCHAIN_API_KEY="lsv2_pt_..."
-export LANGCHAIN_PROJECT="applied-langchain-handbook"
+# LangSmith Tracing Environment Variables (modern standard)
+export LANGSMITH_TRACING="true"
+export LANGSMITH_ENDPOINT="https://api.smith.langchain.com"
+export LANGSMITH_API_KEY="lsv2_pt_..."
+export LANGSMITH_PROJECT="applied-langchain-handbook"
 
-pip install langchain langchain-core pytest
+pip install langchain langchain-core langsmith pytest
 ```
 
 ---
@@ -347,5 +372,39 @@ flowchart LR
     B --> C["3. CI/CD Unit Testing with GenericFakeChatModel"]
     C --> D["4. Formulate Quantitative RAG Metrics"]
     D --> E["5. Implement Agent Trajectory Evaluations"]
-    E --> F["Next: Module 11 Capstone Production Systems"]
+    E --> F["Next: Module 10 Capstone Production Systems"]
 ```
+
+---
+
+## 11.0 Companion Files, Related Topics & Further Reading
+
+### Module 09 Runnable Scripts
+
+*(Note: Docstring headers inside these three scripts still say "Module 10" from an earlier numbering before LangGraph was split into `_langgraph_for_separate_repo/`.)*
+
+| File | Description |
+| :--- | :--- |
+| [`01_langsmith_tracing.py`](./01_langsmith_tracing.py) | Custom `@traceable` spans (`retriever`, `llm`, `chain`) and LangSmith env verification |
+| [`02_unit_testing_llms.py`](./02_unit_testing_llms.py) | Deterministic offline testing with `GenericFakeChatModel` |
+| [`03_agent_trajectory_evals.py`](./03_agent_trajectory_evals.py) | Evaluating tool-call sequences and final answers |
+
+**Expected Output (`01_langsmith_tracing.py`):**
+```text
+=== LangSmith Tracing & Observability Setup ===
+LangSmith Tracing Active: False
+LangSmith Project Target: default
+Execution Result:
+  query: What are the best practices for prompt engineering?
+  answer: Synthesized answer for '...' based on 2 documents.
+  retrieved_count: 2
+```
+
+### Related Topics
+- Previous: [Module 08 — MCP & Middleware](../08-mcp-and-middleware/README.md)
+- Next: [Capstone 01 — RAG Knowledge Assistant](../10-capstone-projects/01-rag-knowledge-assistant/README.md)
+- Full Handbook Index: [Root README](../README.md)
+
+### Further Reading
+- [LangSmith Official Documentation](https://docs.langchain.com/langsmith/home)
+- [LangChain Official Documentation](https://docs.langchain.com/)
